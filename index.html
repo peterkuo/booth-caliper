@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#2f5d50">
+  <meta name="description" content="BoothCaliper — Place a standard 90×54 mm business card beside a small sample to calibrate perspective, measure millimeters, create a vCard, delivery .ics, and quotation spec card PNG locally.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="BoothCaliper">
+  <meta property="og:description" content="Measure small samples beside a 90×54 mm business card, export factory spec card PNG, vCard (.vcf), and delivery .ics — 100% local & zero upload.">
+  <meta property="og:image" content="https://peterkuo.github.io/booth-caliper/icons/app-512.png">
+  <title>BoothCaliper</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./homography.js"></script>
+  <script defer src="./export.js"></script>
+  <script defer src="./demo.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span id="errorMsg" data-text="errBanner">Something went wrong locally.</span>
+    <button id="errorReset" type="button" data-text="errReset">Reset app state</button>
+  </div>
+
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-wrap">
+        <strong id="appTitle" data-text="appTitle">BoothCaliper</strong>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small><small id="betaTag" class="beta-tag"> · Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <nav class="stepper" aria-label="Steps">
+      <button id="tabCapture" type="button" class="step active" data-text="stepCapture">1. Capture</button>
+      <button id="tabMeasure" type="button" class="step" data-text="stepMeasure" disabled>2. Measure</button>
+      <button id="tabExport" type="button" class="step" data-text="stepExport" disabled>3. Export</button>
+    </nav>
+
+    <section id="stageCapture" class="stage stage-capture">
+      <div class="card hero-card">
+        <div class="hero-copy">
+          <h1 data-text="captureTitle">Place a flat business card beside the sample</h1>
+          <p class="muted" data-text="captureSub">Keep the card and sample on the same flat surface. Fill at least 5% of the frame with the card to prevent perspective error.</p>
+        </div>
+
+        <div class="capture-visual">
+          <div class="guide-frame" aria-hidden="true">
+            <div class="guide-card"><span>90×54 mm</span></div>
+            <div class="guide-sample"><span>Sample</span></div>
+            <div class="guide-caption" data-text="camGuide">Keep card flat · ≥ 5% of frame</div>
+          </div>
+          <div id="camPreviewWrap" class="cam-wrap" hidden>
+            <video id="camVideo" autoplay playsinline muted></video>
+            <div class="cam-overlay" aria-hidden="true">
+              <div class="cam-target-box"></div>
+              <span data-text="camGuide">Keep card flat · ≥ 5% of frame</span>
+            </div>
+            <div class="cam-controls">
+              <button id="btnSnap" type="button" class="btn-primary" data-text="btnSnap">Shutter</button>
+              <button id="btnStopCam" type="button" data-text="btnStopCam">Stop camera</button>
+            </div>
+          </div>
+        </div>
+
+        <p id="camError" class="inline-warn" role="status" hidden></p>
+
+        <div class="preset-row">
+          <label for="cardPresetCapture" data-text="cardSizeLabel">Card standard</label>
+          <select id="cardPresetCapture">
+            <option value="90x54" data-text="presetTW">90×54 mm (TW/Asia)</option>
+            <option value="85.6x53.98" data-text="presetISO">85.6×54 mm (ISO/ID)</option>
+            <option value="88.9x50.8" data-text="presetUS">88.9×50.8 mm (US)</option>
+          </select>
+          <button id="btnFlipCardCapture" type="button" class="btn-ghost" data-text="flipCard">Rotate 90°</button>
+        </div>
+
+        <div class="cta-row">
+          <button id="btnLoadDemo" type="button" class="btn-primary" data-text="btnDemo">Try interactive demo</button>
+          <label for="filePhoto" class="btn-action" data-text="btnUpload">Take / choose photo</label>
+          <input id="filePhoto" type="file" accept="image/*" capture="environment" class="sr-only">
+          <button id="btnOpenCam" type="button" class="btn-secondary" data-text="btnCamera">Open camera</button>
+        </div>
+
+        <p class="privacy-line" data-text="privacyBadge">100% local · Zero upload</p>
+      </div>
+    </section>
+
+    <section id="stageMeasure" class="stage stage-measure" hidden>
+      <div class="workspace-grid">
+        <div class="canvas-pane">
+          <div class="tool-bar">
+            <div class="seg" role="group">
+              <button id="modeCorners" type="button" class="seg-btn active" data-text="modeCorners">Card corners</button>
+              <button id="modeMeasure" type="button" class="seg-btn" data-text="modeMeasure">Measure mm</button>
+            </div>
+            <button id="toggleView" type="button" class="btn-chip" data-text="viewFlat">Flat view</button>
+            <span id="calBadge" class="cal-badge" dir="ltr"></span>
+          </div>
+
+          <div id="measureCanvasWrap" class="canvas-wrap">
+            <canvas id="mainCanvas"></canvas>
+          </div>
+          <p id="calHint" class="canvas-hint"></p>
+        </div>
+
+        <aside class="side-pane">
+          <div class="pane-card">
+            <div class="preset-compact">
+              <select id="cardPresetMeasure" aria-label="Card standard">
+                <option value="90x54" data-text="presetTW">90×54 mm (TW/Asia)</option>
+                <option value="85.6x53.98" data-text="presetISO">85.6×54 mm (ISO/ID)</option>
+                <option value="88.9x50.8" data-text="presetUS">88.9×50.8 mm (US)</option>
+              </select>
+              <button id="btnFlipCard" type="button" class="btn-ghost" data-text="flipCard">Rotate 90°</button>
+            </div>
+
+            <div class="action-pair">
+              <button id="btnResetCorners" type="button" class="btn-ghost" data-text="resetCorners">Reset corners</button>
+              <button id="btnUndoMeasure" type="button" class="btn-ghost" data-text="undoLine" disabled>Undo</button>
+              <button id="btnClearMeasures" type="button" class="btn-ghost" data-text="clearLines" disabled>Clear lines</button>
+            </div>
+
+            <p class="coplanar-warn" data-text="coplanarNote">Coplanar surfaces only — tall 3D objects above the card plane shift scale.</p>
+
+            <div id="measureList" class="measure-list"></div>
+            <p id="measureEmpty" class="muted small-text" data-text="measureEmpty">No measurements yet. Tap two points on the sample.</p>
+          </div>
+
+          <div class="pane-nav">
+            <button id="btnRetake" type="button" class="btn-secondary" data-text="retake">New photo</button>
+            <button id="btnToExport" type="button" class="btn-primary" data-text="toExport">Build spec card →</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="stageExport" class="stage stage-export" hidden>
+      <div class="export-grid">
+        <div class="pane-card form-pane">
+          <div class="pane-head">
+            <h2 data-text="exportTitle">Contact &amp; Factory Quote Card</h2>
+            <button id="btnBackMeasure" type="button" class="btn-ghost" data-text="backMeasure">← Measure</button>
+          </div>
+
+          <div id="cardCropWrap" class="card-crop-wrap">
+            <span class="small-text muted" data-text="cardPreviewLabel">Rectified card for accurate entry:</span>
+            <canvas id="cardCropCanvas"></canvas>
+          </div>
+
+          <div class="form-grid">
+            <label class="field field-wide">
+              <span data-text="sampleName">Sample name</span>
+              <input id="inSampleName" type="text" maxlength="80" autocomplete="off">
+            </label>
+            <label class="field">
+              <span data-text="company">Company</span>
+              <input id="inCompany" type="text" maxlength="80" autocomplete="organization">
+            </label>
+            <label class="field">
+              <span data-text="contactName">Contact name</span>
+              <input id="inName" type="text" maxlength="60" autocomplete="name">
+            </label>
+            <label class="field">
+              <span data-text="jobTitle">Title</span>
+              <input id="inTitle" type="text" maxlength="60" autocomplete="organization-title">
+            </label>
+            <label class="field">
+              <span data-text="phone">Phone</span>
+              <input id="inPhone" type="tel" maxlength="40" autocomplete="tel">
+            </label>
+            <label class="field field-wide">
+              <span data-text="email">Email</span>
+              <input id="inEmail" type="email" maxlength="80" autocomplete="email">
+            </label>
+            <label class="field">
+              <span data-text="qty">Qty / MOQ</span>
+              <input id="inQty" type="text" maxlength="40" autocomplete="off">
+            </label>
+            <label class="field">
+              <span data-text="dueDate">Follow-up / delivery date</span>
+              <input id="inDueDate" type="date">
+            </label>
+            <label class="field field-wide">
+              <span data-text="notes">Specs &amp; notes</span>
+              <textarea id="inNotes" rows="2" maxlength="240"></textarea>
+            </label>
+          </div>
+
+          <div class="export-actions">
+            <button id="btnDownloadPng" type="button" class="btn-primary" data-text="dlPng">Spec Card PNG</button>
+            <button id="btnSharePng" type="button" class="btn-secondary" data-text="sharePng">Share</button>
+            <button id="btnDownloadVcf" type="button" class="btn-secondary" data-text="dlVcf">vCard (.vcf)</button>
+            <button id="btnDownloadIcs" type="button" class="btn-secondary" data-text="dlIcs">Delivery .ics</button>
+          </div>
+
+          <div class="reset-row">
+            <button id="btnNewSample" type="button" class="btn-ghost" data-text="newSample">New sample</button>
+            <button id="btnUndoReset" type="button" class="btn-ghost" data-text="undoReset" hidden>Undo reset</button>
+          </div>
+        </div>
+
+        <div class="pane-card preview-pane">
+          <div class="pane-head">
+            <h2 data-text="specPreviewTitle">Quotation Spec Card Preview</h2>
+            <button id="specViewToggle" type="button" class="btn-chip" data-text="viewFlat">Flat view</button>
+          </div>
+          <div class="spec-canvas-wrap">
+            <canvas id="specPreviewCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <section class="help-body">
+      <h3 data-text="helpNoteLabel">Quick guide</h3>
+      <p data-html="help1"></p>
+      <p data-html="help2"></p>
+      <p data-html="help3"></p>
+      <p data-html="help4"></p>
+      <p data-html="help5"></p>
+    </section>
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="booth-caliper.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <p><a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">View more apps by TaiOne ↗</a></p>
+      <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+    </footer>
+  </dialog>
+</body>
+</html>

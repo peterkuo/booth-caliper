@@ -1,0 +1,3277 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#2f5d50">
+  <meta name="description" content="BoothCaliper — Place a standard 90×54 mm business card beside a small sample to calibrate perspective, measure millimeters, create a vCard, delivery .ics, and quotation spec card PNG locally.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="BoothCaliper">
+  <meta property="og:description" content="Measure small samples beside a 90×54 mm business card, export factory spec card PNG, vCard (.vcf), and delivery .ics — 100% local & zero upload.">
+  <title>BoothCaliper</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-alt: #efede3;
+  --ink: #2c382f;
+  --muted: #5a655c;
+  --accent: #2f5d50;
+  --accent-ink: #ffffff;
+  --warn: #b44c1e;
+  --warn-bg: #fbe8dc;
+  --ok: #1f5946;
+  --ok-bg: #e1efe8;
+  --line: #dad8cb;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 14px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(14px, 3svh, 40px); }
+}
+@media (max-width: 640px) {
+  :root { --top-gap: clamp(28px, 5svh, 44px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 12px; }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); overflow-x: hidden; }
+body {
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(12px, env(safe-area-inset-right, 0px))
+    max(16px, env(safe-area-inset-bottom, 0px))
+    max(12px, env(safe-area-inset-left, 0px));
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+
+.error-banner {
+  max-width: 1200px; margin: 0 auto 10px; padding: 10px 14px;
+  background: var(--warn-bg); color: #6e280a; border: 1px solid var(--warn);
+  border-radius: var(--radius); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+}
+.error-banner[hidden] { display: none; }
+
+.shell {
+  width: min(100%, 1240px);
+  margin: 0 auto;
+  display: grid;
+  gap: 10px;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.brand-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.brand-wrap strong {
+  font-size: clamp(1.05rem, 2.2vw, 1.3rem);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  white-space: nowrap;
+  user-select: text;
+}
+.ver-wrap small { font-size: inherit; }
+.beta-tag { color: var(--accent); font-weight: 600; }
+.byline { opacity: 0.82; }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+button, select, input, textarea, .btn-action, #offline {
+  font: inherit;
+  color: inherit;
+}
+button, select, .btn-action, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+button:active:not(:disabled), .btn-action:active { filter: brightness(0.92); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: 42vw;
+  white-space: nowrap;
+  padding-inline: 10px;
+  font-size: 0.94rem;
+}
+#help { width: 44px; padding: 0; font-weight: 700; font-size: 1.05rem; }
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.btn-secondary {
+  background: var(--surface-alt);
+  border-color: #cbc8b8;
+  font-weight: 600;
+}
+.btn-action {
+  background: var(--surface);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+.btn-ghost {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--ink);
+  font-size: 0.9rem;
+  padding: 6px 10px;
+}
+.btn-chip {
+  background: var(--surface-alt);
+  border-color: #cbc8b8;
+  font-size: 0.86rem;
+  font-weight: 600;
+  padding: 6px 11px;
+  min-height: 40px;
+  white-space: nowrap;
+}
+.btn-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+.stepper {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.step {
+  min-height: 44px;
+  font-weight: 600;
+  font-size: 0.92rem;
+  background: var(--surface-alt);
+  border-color: var(--line);
+  color: var(--muted);
+  white-space: nowrap;
+  padding: 6px 8px;
+}
+.step.active {
+  background: var(--surface);
+  color: var(--accent);
+  border-color: var(--accent);
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+
+.stage[hidden] { display: none; }
+
+.card, .pane-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: clamp(14px, 2vw, 22px);
+}
+
+/* Stage 1: Capture */
+.hero-card {
+  display: grid;
+  gap: 14px;
+  max-width: 780px;
+  margin: 0 auto;
+}
+.hero-copy h1 { margin: 0 0 6px; font-size: clamp(1.25rem, 2.8vw, 1.65rem); line-height: 1.25; }
+.muted { color: var(--muted); margin: 0; }
+.small-text { font-size: 0.86rem; }
+
+.guide-frame {
+  position: relative;
+  min-height: clamp(170px, 28vh, 250px);
+  border-radius: 14px;
+  background: linear-gradient(135deg, #cbc2ad, #b2a790);
+  border: 2px dashed rgba(47, 93, 80, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 4vw, 36px);
+  padding: 20px;
+  overflow: hidden;
+}
+.guide-card {
+  width: clamp(110px, 30%, 190px);
+  aspect-ratio: 90 / 54;
+  background: #fcfbf6;
+  border-left: 7px solid var(--accent);
+  border-radius: 4px;
+  box-shadow: 4px 6px 14px rgba(0,0,0,0.18);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: clamp(0.78rem, 2vw, 0.96rem);
+  color: var(--accent);
+  transform: rotate(-3deg);
+}
+.guide-sample {
+  width: clamp(86px, 22%, 140px);
+  aspect-ratio: 62 / 38;
+  background: linear-gradient(145deg, #e1e6ea, #b6c0c6);
+  border: 2px solid #758086;
+  border-radius: 5px;
+  box-shadow: 4px 6px 14px rgba(0,0,0,0.18);
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  font-size: clamp(0.78rem, 2vw, 0.92rem);
+  color: #364147;
+  transform: rotate(2deg);
+}
+.guide-caption {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255, 254, 249, 0.92);
+  color: var(--ink);
+  padding: 3px 12px;
+  border-radius: 99px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cam-wrap {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #171c19;
+  display: grid;
+  gap: 8px;
+}
+.cam-wrap[hidden] { display: none; }
+.cam-wrap video { width: 100%; max-height: 55vh; object-fit: cover; display: block; }
+.cam-overlay {
+  position: absolute; inset: 0 0 60px; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  color: #fff; font-size: 0.82rem; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+}
+.cam-target-box {
+  width: min(46%, 220px); aspect-ratio: 90 / 54;
+  border: 2px dashed rgba(255,255,255,0.85); border-radius: 6px;
+  box-shadow: 0 0 0 2000px rgba(0,0,0,0.12);
+}
+.cam-controls {
+  display: flex; gap: 10px; justify-content: center; padding: 10px; background: #1e2521;
+}
+
+.inline-warn {
+  margin: 0; padding: 10px 12px; border-radius: 10px;
+  background: var(--warn-bg); color: #7e2f0d; font-size: 0.88rem; font-weight: 500;
+}
+.inline-warn[hidden] { display: none; }
+
+.preset-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+}
+.preset-row label { font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+.preset-row select { flex: 1 1 180px; }
+
+.cta-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.privacy-line {
+  margin: 0; text-align: center; font-size: 0.82rem; color: var(--muted);
+}
+
+/* Stage 2: Measure */
+.workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(290px, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.canvas-pane { display: grid; gap: 8px; min-width: 0; }
+.tool-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+}
+.seg {
+  display: inline-flex; background: var(--surface-alt); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 3px; gap: 3px;
+}
+.seg-btn {
+  min-height: 38px; border: 0; border-radius: 9px; background: transparent;
+  font-size: 0.88rem; font-weight: 600; padding: 6px 12px; color: var(--muted);
+  white-space: nowrap;
+}
+.seg-btn.active { background: var(--accent); color: #fff; }
+
+.cal-badge {
+  margin-inline-start: auto;
+  padding: 5px 11px; border-radius: 99px; font-size: 0.82rem; font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--ok-bg); color: var(--ok); border: 1px solid #8ebca8;
+  white-space: nowrap;
+}
+.cal-badge.warn { background: var(--warn-bg); color: #8c3410; border-color: #d78a68; }
+
+.canvas-wrap {
+  position: relative;
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: #e9e7dc;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  min-height: 260px;
+}
+#mainCanvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(68vh, 590px);
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.canvas-hint { margin: 0; font-size: 0.84rem; color: var(--muted); min-height: 1.3em; }
+
+.side-pane { display: grid; gap: 10px; min-width: 0; }
+.preset-compact { display: flex; gap: 8px; align-items: center; }
+.preset-compact select { flex: 1; min-width: 0; font-size: 0.9rem; }
+.action-pair { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.action-pair button { flex: 1 1 auto; min-height: 40px; font-size: 0.84rem; }
+.coplanar-warn {
+  margin: 10px 0 8px; padding: 8px 10px; border-radius: 8px;
+  background: #f5f2e4; border: 1px solid #dfd8b8; color: #5c5126; font-size: 0.8rem;
+}
+
+.measure-list { display: grid; gap: 8px; max-height: 310px; overflow-y: auto; }
+.measure-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.measure-id {
+  font-weight: 700; font-size: 0.84rem; color: var(--accent);
+  background: var(--ok-bg); padding: 3px 8px; border-radius: 6px;
+}
+.measure-meta { display: grid; gap: 4px; min-width: 0; }
+.measure-val { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 0.98rem; }
+.measure-delta { font-weight: 400; font-size: 0.78rem; color: var(--muted); margin-inline-start: 6px; }
+.measure-item input {
+  width: 100%; min-width: 0; padding: 4px 8px; font-size: 0.84rem;
+  border: 1px solid var(--line); border-radius: 7px; background: var(--surface);
+}
+.measure-del {
+  min-width: 38px; min-height: 38px; padding: 0; border-radius: 8px;
+  font-size: 1rem; color: var(--warn); background: transparent; border-color: transparent;
+}
+.measure-del:hover { background: var(--warn-bg); }
+.pane-nav { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+
+/* Stage 3: Export */
+.export-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 14px;
+  align-items: start;
+}
+.pane-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px;
+}
+.pane-head h2 { margin: 0; font-size: 1.08rem; }
+
+.card-crop-wrap {
+  display: grid; gap: 6px; margin-bottom: 12px;
+  padding: 10px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line);
+}
+#cardCropCanvas {
+  width: min(100%, 340px); height: auto; border-radius: 6px; border: 1px solid #c9c7ba; display: block;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 10px;
+}
+.field { display: grid; gap: 3px; font-size: 0.84rem; min-width: 0; }
+.field-wide { grid-column: 1 / -1; }
+.field span { color: var(--muted); font-weight: 600; }
+.field input, .field textarea {
+  width: 100%; min-width: 0; min-height: 40px; padding: 7px 10px;
+  border: 1px solid var(--line); border-radius: 9px; background: #fff; font-size: 0.94rem;
+}
+.field textarea { resize: vertical; }
+
+.export-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.reset-row {
+  display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px;
+}
+.reset-row [hidden] { display: none; }
+
+.spec-canvas-wrap {
+  border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--bg);
+}
+#specPreviewCanvas { width: 100%; height: auto; display: block; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  background: #223029;
+  color: #fff;
+  padding: 9px 16px;
+  border-radius: 99px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  z-index: 40;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.22);
+  pointer-events: none;
+  max-width: 92vw;
+  text-align: center;
+}
+.toast[hidden] { display: none; }
+
+/* Help dialog */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: rgba(38, 45, 41, 0.35); }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+dialog h2 { margin: 0; font-size: 1.2rem; }
+dialog h3 { margin: 1rem 0 0.3rem; font-size: 0.98rem; }
+dialog p { margin: 0.3rem 0; font-size: 0.92rem; line-height: 1.55; }
+.help-body { padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
+#update[hidden] { display: none; }
+#update { width: 100%; background: var(--surface-alt); margin-top: 8px; }
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.9rem; color: var(--accent); }
+#offline { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; justify-content: center; background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+#offline small { font-weight: 400; opacity: 0.9; }
+footer { border-top: 1px solid var(--line); margin-top: 1.2rem; padding-top: 0.9rem; font-size: 0.88rem; display: grid; gap: 6px; }
+footer a, summary { color: var(--accent); }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; padding-block: 10px; min-height: 44px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+.current-version { font-weight: 600; font-size: 0.9rem; }
+#pastVersions { list-style: none; padding: 0; margin: 6px 0 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.82rem; color: var(--muted); }
+#pastVersions a, #allVersions { display: inline-flex; align-items: center; justify-content: center; background: var(--surface-alt); color: inherit; text-decoration: none; padding: 6px 10px; border-radius: 10px; min-width: 44px; min-height: 40px; border: 1px solid var(--line); }
+#pastVersions span { display: flex; gap: 6px; flex-wrap: wrap; }
+#allVersions { width: 100%; margin-top: 6px; }
+#versions [hidden] { display: none; }
+
+/* Responsive */
+@media (max-width: 900px) {
+  .workspace-grid, .export-grid { grid-template-columns: 1fr; }
+  #mainCanvas { max-height: 54vh; }
+}
+@media (max-width: 520px) {
+  .topbar { flex-wrap: wrap; gap: 6px; }
+  .top-actions { margin-inline-start: auto; }
+  .form-grid { grid-template-columns: 1fr; }
+  .export-actions { grid-template-columns: 1fr; }
+  .pane-nav { grid-template-columns: 1fr; }
+  .preset-compact { flex-wrap: wrap; }
+  .step { font-size: 0.82rem; padding: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span id="errorMsg" data-text="errBanner">Something went wrong locally.</span>
+    <button id="errorReset" type="button" data-text="errReset">Reset app state</button>
+  </div>
+
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-wrap">
+        <strong id="appTitle" data-text="appTitle">BoothCaliper</strong>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small><small id="betaTag" class="beta-tag"> · Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <nav class="stepper" aria-label="Steps">
+      <button id="tabCapture" type="button" class="step active" data-text="stepCapture">1. Capture</button>
+      <button id="tabMeasure" type="button" class="step" data-text="stepMeasure" disabled>2. Measure</button>
+      <button id="tabExport" type="button" class="step" data-text="stepExport" disabled>3. Export</button>
+    </nav>
+
+    <section id="stageCapture" class="stage stage-capture">
+      <div class="card hero-card">
+        <div class="hero-copy">
+          <h1 data-text="captureTitle">Place a flat business card beside the sample</h1>
+          <p class="muted" data-text="captureSub">Keep the card and sample on the same flat surface. Fill at least 5% of the frame with the card to prevent perspective error.</p>
+        </div>
+
+        <div class="capture-visual">
+          <div class="guide-frame" aria-hidden="true">
+            <div class="guide-card"><span>90×54 mm</span></div>
+            <div class="guide-sample"><span>Sample</span></div>
+            <div class="guide-caption" data-text="camGuide">Keep card flat · ≥ 5% of frame</div>
+          </div>
+          <div id="camPreviewWrap" class="cam-wrap" hidden>
+            <video id="camVideo" autoplay playsinline muted></video>
+            <div class="cam-overlay" aria-hidden="true">
+              <div class="cam-target-box"></div>
+              <span data-text="camGuide">Keep card flat · ≥ 5% of frame</span>
+            </div>
+            <div class="cam-controls">
+              <button id="btnSnap" type="button" class="btn-primary" data-text="btnSnap">Shutter</button>
+              <button id="btnStopCam" type="button" data-text="btnStopCam">Stop camera</button>
+            </div>
+          </div>
+        </div>
+
+        <p id="camError" class="inline-warn" role="status" hidden></p>
+
+        <div class="preset-row">
+          <label for="cardPresetCapture" data-text="cardSizeLabel">Card standard</label>
+          <select id="cardPresetCapture">
+            <option value="90x54" data-text="presetTW">90×54 mm (TW/Asia)</option>
+            <option value="85.6x53.98" data-text="presetISO">85.6×54 mm (ISO/ID)</option>
+            <option value="88.9x50.8" data-text="presetUS">88.9×50.8 mm (US)</option>
+          </select>
+          <button id="btnFlipCardCapture" type="button" class="btn-ghost" data-text="flipCard">Rotate 90°</button>
+        </div>
+
+        <div class="cta-row">
+          <button id="btnLoadDemo" type="button" class="btn-primary" data-text="btnDemo">Try interactive demo</button>
+          <label for="filePhoto" class="btn-action" data-text="btnUpload">Take / choose photo</label>
+          <input id="filePhoto" type="file" accept="image/*" capture="environment" class="sr-only">
+          <button id="btnOpenCam" type="button" class="btn-secondary" data-text="btnCamera">Open camera</button>
+        </div>
+
+        <p class="privacy-line" data-text="privacyBadge">100% local · Zero upload</p>
+      </div>
+    </section>
+
+    <section id="stageMeasure" class="stage stage-measure" hidden>
+      <div class="workspace-grid">
+        <div class="canvas-pane">
+          <div class="tool-bar">
+            <div class="seg" role="group">
+              <button id="modeCorners" type="button" class="seg-btn active" data-text="modeCorners">Card corners</button>
+              <button id="modeMeasure" type="button" class="seg-btn" data-text="modeMeasure">Measure mm</button>
+            </div>
+            <button id="toggleView" type="button" class="btn-chip" data-text="viewFlat">Flat view</button>
+            <span id="calBadge" class="cal-badge" dir="ltr"></span>
+          </div>
+
+          <div id="measureCanvasWrap" class="canvas-wrap">
+            <canvas id="mainCanvas"></canvas>
+          </div>
+          <p id="calHint" class="canvas-hint"></p>
+        </div>
+
+        <aside class="side-pane">
+          <div class="pane-card">
+            <div class="preset-compact">
+              <select id="cardPresetMeasure" aria-label="Card standard">
+                <option value="90x54" data-text="presetTW">90×54 mm (TW/Asia)</option>
+                <option value="85.6x53.98" data-text="presetISO">85.6×54 mm (ISO/ID)</option>
+                <option value="88.9x50.8" data-text="presetUS">88.9×50.8 mm (US)</option>
+              </select>
+              <button id="btnFlipCard" type="button" class="btn-ghost" data-text="flipCard">Rotate 90°</button>
+            </div>
+
+            <div class="action-pair">
+              <button id="btnResetCorners" type="button" class="btn-ghost" data-text="resetCorners">Reset corners</button>
+              <button id="btnUndoMeasure" type="button" class="btn-ghost" data-text="undoLine" disabled>Undo</button>
+              <button id="btnClearMeasures" type="button" class="btn-ghost" data-text="clearLines" disabled>Clear lines</button>
+            </div>
+
+            <p class="coplanar-warn" data-text="coplanarNote">Coplanar surfaces only — tall 3D objects above the card plane shift scale.</p>
+
+            <div id="measureList" class="measure-list"></div>
+            <p id="measureEmpty" class="muted small-text" data-text="measureEmpty">No measurements yet. Tap two points on the sample.</p>
+          </div>
+
+          <div class="pane-nav">
+            <button id="btnRetake" type="button" class="btn-secondary" data-text="retake">New photo</button>
+            <button id="btnToExport" type="button" class="btn-primary" data-text="toExport">Build spec card →</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="stageExport" class="stage stage-export" hidden>
+      <div class="export-grid">
+        <div class="pane-card form-pane">
+          <div class="pane-head">
+            <h2 data-text="exportTitle">Contact &amp; Factory Quote Card</h2>
+            <button id="btnBackMeasure" type="button" class="btn-ghost" data-text="backMeasure">← Measure</button>
+          </div>
+
+          <div id="cardCropWrap" class="card-crop-wrap">
+            <span class="small-text muted" data-text="cardPreviewLabel">Rectified card for accurate entry:</span>
+            <canvas id="cardCropCanvas"></canvas>
+          </div>
+
+          <div class="form-grid">
+            <label class="field field-wide">
+              <span data-text="sampleName">Sample name</span>
+              <input id="inSampleName" type="text" maxlength="80" autocomplete="off">
+            </label>
+            <label class="field">
+              <span data-text="company">Company</span>
+              <input id="inCompany" type="text" maxlength="80" autocomplete="organization">
+            </label>
+            <label class="field">
+              <span data-text="contactName">Contact name</span>
+              <input id="inName" type="text" maxlength="60" autocomplete="name">
+            </label>
+            <label class="field">
+              <span data-text="jobTitle">Title</span>
+              <input id="inTitle" type="text" maxlength="60" autocomplete="organization-title">
+            </label>
+            <label class="field">
+              <span data-text="phone">Phone</span>
+              <input id="inPhone" type="tel" maxlength="40" autocomplete="tel">
+            </label>
+            <label class="field field-wide">
+              <span data-text="email">Email</span>
+              <input id="inEmail" type="email" maxlength="80" autocomplete="email">
+            </label>
+            <label class="field">
+              <span data-text="qty">Qty / MOQ</span>
+              <input id="inQty" type="text" maxlength="40" autocomplete="off">
+            </label>
+            <label class="field">
+              <span data-text="dueDate">Follow-up / delivery date</span>
+              <input id="inDueDate" type="date">
+            </label>
+            <label class="field field-wide">
+              <span data-text="notes">Specs &amp; notes</span>
+              <textarea id="inNotes" rows="2" maxlength="240"></textarea>
+            </label>
+          </div>
+
+          <div class="export-actions">
+            <button id="btnDownloadPng" type="button" class="btn-primary" data-text="dlPng">Spec Card PNG</button>
+            <button id="btnSharePng" type="button" class="btn-secondary" data-text="sharePng">Share</button>
+            <button id="btnDownloadVcf" type="button" class="btn-secondary" data-text="dlVcf">vCard (.vcf)</button>
+            <button id="btnDownloadIcs" type="button" class="btn-secondary" data-text="dlIcs">Delivery .ics</button>
+          </div>
+
+          <div class="reset-row">
+            <button id="btnNewSample" type="button" class="btn-ghost" data-text="newSample">New sample</button>
+            <button id="btnUndoReset" type="button" class="btn-ghost" data-text="undoReset" hidden>Undo reset</button>
+          </div>
+        </div>
+
+        <div class="pane-card preview-pane">
+          <div class="pane-head">
+            <h2 data-text="specPreviewTitle">Quotation Spec Card Preview</h2>
+            <button id="specViewToggle" type="button" class="btn-chip" data-text="viewFlat">Flat view</button>
+          </div>
+          <div class="spec-canvas-wrap">
+            <canvas id="specPreviewCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <section class="help-body">
+      <h3 data-text="helpNoteLabel">Quick guide</h3>
+      <p data-html="help1"></p>
+      <p data-html="help2"></p>
+      <p data-html="help3"></p>
+      <p data-html="help4"></p>
+      <p data-html="help5"></p>
+    </section>
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <p><a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">View more apps by TaiOne ↗</a></p>
+      <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const sharedEn = {
+  name: 'English',
+  appTitle: 'BoothCaliper',
+  appTag: 'Business card caliper · local only',
+  metaDesc: 'BoothCaliper — Place a 90×54 mm business card beside a small sample to calibrate perspective, measure millimeters, create a vCard, delivery .ics, and quotation spec card PNG locally.',
+  pastTitle: 'Version history',
+  pastCurrent: 'Current version',
+  pastHint: 'Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.',
+  openPast: 'Open',
+  savePast: 'Download',
+  pastAll: 'Show all versions',
+  pastLoading: 'Loading…',
+  pastEmpty: 'No earlier versions available.',
+  pastUnavailable: 'Connect to the internet and reopen version history to retry.',
+  language: 'Language',
+  auto: 'Automatic',
+  help: 'Help',
+  close: 'Close',
+  installApple: 'In Safari, tap Share → Add to Home Screen → Add.',
+  installAndroid: 'In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.',
+  download: 'Download offline HTML',
+  browserUpdates: 'Your browser checks for updates when you open this page.',
+  updates: 'To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.',
+  downloadHelp: 'Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.',
+  fixedVersion: 'The HTML file never updates itself, even online. Download it again for a newer version.',
+  author: 'TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.',
+  moreApps: 'View more apps by TaiOne ↗',
+  checkUpdate: 'Check for updates and install',
+  checking: 'Checking…',
+  latest: 'Already up to date.',
+  updated: 'Update saved. It will apply next time you open the app.',
+  updateFailed: 'Update failed. Try again when online.',
+  stepCapture: '1. Capture',
+  stepMeasure: '2. Measure',
+  stepExport: '3. Export',
+  captureTitle: 'Place a flat business card beside the sample',
+  captureSub: 'Keep the card and sample on the same flat surface. Fill at least 5% of the frame with the card to prevent perspective error.',
+  btnCamera: 'Open camera',
+  btnSnap: 'Shutter',
+  btnStopCam: 'Stop camera',
+  btnUpload: 'Take / choose photo',
+  btnDemo: 'Try interactive demo',
+  camUnavailable: 'Camera unavailable here (requires HTTPS or permission). Use “Take / choose photo” or “Try interactive demo”.',
+  camGuide: 'Keep card flat · ≥ 5% of frame',
+  cardSizeLabel: 'Card standard',
+  flipCard: 'Rotate 90°',
+  presetTW: '90×54 mm (TW/Asia)',
+  presetISO: '85.6×54 mm (ISO/ID)',
+  presetUS: '88.9×50.8 mm (US)',
+  privacyBadge: '100% local · Zero upload',
+  modeCorners: 'Card corners',
+  modeMeasure: 'Measure mm',
+  viewPhoto: 'Photo view',
+  viewFlat: 'Flat view',
+  resetCorners: 'Reset corners',
+  undoLine: 'Undo',
+  clearLines: 'Clear lines',
+  retake: 'New photo',
+  toExport: 'Build spec card →',
+  backMeasure: '← Measure',
+  calOk: 'Calibrated · {pct}%',
+  calWarnSmall: 'Card {pct}% < 5% — Too far, move closer!',
+  calWarnSkew: 'High tilt ({pct}%) — Shoot straighter overhead',
+  calInvalid: 'Drag corners into a valid convex rectangle',
+  hintCorners: 'Drag TL, TR, BR, BL to the exact corners of the card. A 3× magnifier appears above your finger.',
+  hintMeasure: 'Tap point A, then point B on the same flat plane as the card to measure in mm. Drag endpoints to refine.',
+  hintFlatNote: 'Flat view shows the rectified card plane.',
+  coplanarNote: 'Coplanar surfaces only — tall 3D objects above the card plane shift scale.',
+  measureEmpty: 'No measurements yet. Tap two points on the sample.',
+  delLine: 'Delete',
+  labelPlaceholder: 'Note (e.g. Width, Ø)',
+  exportTitle: 'Contact & Factory Quote Card',
+  cardPreviewLabel: 'Rectified card for accurate entry (no error-prone OCR):',
+  sampleName: 'Sample name',
+  company: 'Company',
+  contactName: 'Contact name',
+  jobTitle: 'Title',
+  phone: 'Phone',
+  email: 'Email',
+  qty: 'Qty / MOQ',
+  dueDate: 'Follow-up / delivery date',
+  notes: 'Specs & notes',
+  specPreviewTitle: 'Quotation Spec Card Preview',
+  dlPng: 'Spec Card PNG',
+  sharePng: 'Share',
+  dlVcf: 'vCard (.vcf)',
+  dlIcs: 'Delivery .ics',
+  newSample: 'New sample',
+  undoReset: 'Undo reset',
+  toastDemo: 'Demo loaded (card 90×54 mm, bracket 62×38 mm)',
+  toastSaved: 'Downloaded',
+  toastCopied: 'Shared',
+  toastCleared: 'Cleared — tap Undo to restore',
+  toastRestored: 'Restored',
+  toastLowAcc: 'Warning: Card area < 5%. Spec card marked LOW ACCURACY.',
+  lowAccStamp: 'LOW ACCURACY · CARD < 5% OF FRAME',
+  errBanner: 'Something went wrong locally. Your screen stayed safe.',
+  errReset: 'Reset app state',
+  specTitle: 'Sample Quote Spec',
+  colId: 'ID',
+  colLabel: 'Label',
+  colLen: 'Length',
+  noDims: 'No measurements added.',
+  contactHeader: 'Contact',
+  fName: 'Attn',
+  fPhone: 'Tel',
+  fEmail: 'Email',
+  fQty: 'MOQ',
+  fDue: 'Target',
+  fNotes: 'Note',
+  footerNote: 'Measured locally with BoothCaliper · Zero upload · Verify tolerances before tooling',
+  help1: 'Place a standard <strong>90×54 mm</strong> business card (or ISO/US card) flat beside a small sample. Keep the card covering <strong>at least 5% of the frame</strong>.',
+  help2: 'Drag <strong>TL, TR, BR, BL</strong> to the four corners of the card using the 3× offset loupe. A pure local DLT Homography removes perspective tilt.',
+  help3: 'Switch to <strong>Measure mm</strong> and tap two points on the same flat surface to draw dimension lines. Tall 3D edges above the card plane shift scale.',
+  help4: 'Read the straightened card thumbnail to enter accurate contact details (no flaky OCR), then export a <strong>Spec Card PNG</strong>, <strong>vCard (.vcf)</strong>, and <strong>delivery .ics</strong> reminder.',
+  help5: '<strong>Privacy & offline:</strong> Images, contacts, and measurements never leave your device. Live camera requires HTTPS; on HTTP or desktop without a webcam, use photo upload or the interactive demo.',
+  helpNoteLabel: 'Quick guide',
+  errFileLoad: 'Could not read that image. Try JPG, PNG, or WebP.'
+};
+
+const messages = {
+  en: { ...sharedEn },
+  'zh-TW': {
+    ...sharedEn,
+    name: '繁體中文',
+    appTitle: '名片即卡尺',
+    appTag: '展場量測・純本機離線',
+    metaDesc: '名片即卡尺 — 把標準 90×54 mm 名片平放在小樣品旁一拍，純本機 Homography 校正透視、量測毫米尺寸、建立 vCard 名片檔、交期 .ics 提醒並輸出工廠估價規格卡 PNG。',
+    pastTitle: '歷史版本',
+    pastCurrent: '目前版本',
+    pastHint: '開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。',
+    openPast: '開啟',
+    savePast: '下載',
+    pastAll: '顯示全部版本',
+    pastLoading: '載入中…',
+    pastEmpty: '目前沒有可用的舊版。',
+    pastUnavailable: '無法載入。請確認網路連線後重新展開歷史版本。',
+    language: '語言',
+    auto: '自動偵測',
+    help: '使用說明',
+    close: '關閉',
+    installApple: '在 Safari 點「分享」→「加入主畫面」→「加入」。',
+    installAndroid: '在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。',
+    download: '下載離線版 HTML',
+    browserUpdates: '連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。',
+    updates: '主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。',
+    downloadHelp: '另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。',
+    fixedVersion: '離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。',
+    author: 'TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。',
+    moreApps: '查看 TaiOne 的其他應用程式 ↗',
+    checkUpdate: '檢查更新並安裝',
+    checking: '檢查中…',
+    latest: '已是最新版。',
+    updated: '新版已下載，下次開啟時生效。',
+    updateFailed: '更新失敗，請確認連線後再試。',
+    stepCapture: '1. 拍攝',
+    stepMeasure: '2. 量測',
+    stepExport: '3. 輸出',
+    captureTitle: '將標準名片平放在小樣品旁',
+    captureSub: '名片與樣品須位於同一平面；名片面積建議占畫面 ≥ 5%，避免透視放大失真。',
+    btnCamera: '開啟相機',
+    btnSnap: '拍下',
+    btnStopCam: '關閉相機',
+    btnUpload: '拍照／選擇照片',
+    btnDemo: '互動示範樣品',
+    camUnavailable: '此環境無法啟動即時鏡頭（需 HTTPS 或授權）。請改用「拍照／選擇照片」或「互動示範樣品」。',
+    camGuide: '名片平放共面・占畫面 ≥ 5%',
+    cardSizeLabel: '名片規格',
+    flipCard: '旋轉 90°',
+    presetTW: '90×54 mm（台灣標準）',
+    presetISO: '85.6×54 mm（國際／卡片）',
+    presetUS: '88.9×50.8 mm（美規）',
+    privacyBadge: '100% 本機處理・零上傳',
+    modeCorners: '校正名片四角',
+    modeMeasure: '毫米量測',
+    viewPhoto: '原圖視角',
+    viewFlat: '正視拉平',
+    resetCorners: '重設四角',
+    undoLine: '復原上筆',
+    clearLines: '清空標註',
+    retake: '重換照片',
+    toExport: '產生估價規格卡 →',
+    backMeasure: '← 返回量測',
+    calOk: '已校正 · 名片 {pct}%',
+    calWarnSmall: '名片僅 {pct}% < 5% — 太遠了，請靠近重拍！',
+    calWarnSkew: '傾斜角度偏大（{pct}%）— 建議垂直俯拍',
+    calInvalid: '請將四角拖成有效的凸四邊形',
+    hintCorners: '拖曳 TL、TR、BR、BL 對齊名片四角；手指上方會浮出 3× 準星放大鏡，不怕擋住角點。',
+    hintMeasure: '在與名片同一平面的樣品上點兩點即得 mm 尺寸；可拖曳端點微調並填寫備註。',
+    hintFlatNote: '目前顯示 Homography 拉平後的平面視角。',
+    coplanarNote: '僅限與名片共面的平面量測；高出桌面的 3D 邊緣會產生視差誤差。',
+    measureEmpty: '尚未新增量測線，請在樣品上點兩點。',
+    delLine: '刪除',
+    labelPlaceholder: '部位備註（如：外寬、孔距）',
+    exportTitle: '聯絡人與工廠估價規格卡',
+    cardPreviewLabel: '已拉平名片縮圖（人工目視核對，免除中文 OCR 誤判）：',
+    sampleName: '樣品名稱',
+    company: '公司名稱',
+    contactName: '聯絡人',
+    jobTitle: '職稱',
+    phone: '電話',
+    email: 'Email',
+    qty: '數量／MOQ',
+    dueDate: '回覆／交期提醒日',
+    notes: '加工備註與材質',
+    specPreviewTitle: '工廠估價規格卡預覽',
+    dlPng: '下載規格卡 PNG',
+    sharePng: '分享規格卡',
+    dlVcf: '下載 vCard (.vcf)',
+    dlIcs: '下載交期 .ics',
+    newSample: '開新樣品',
+    undoReset: '復原清空',
+    toastDemo: '已載入示範（90×54 mm 名片＋62×38 mm 鋁件）',
+    toastSaved: '已下載檔案',
+    toastCopied: '已開啟系統分享',
+    toastCleared: '已清空 — 可點「復原清空」還原',
+    toastRestored: '已復原',
+    toastLowAcc: '提醒：名片面積 < 5%，規格卡已加蓋低精準度警示印記。',
+    lowAccStamp: '低精準度警示 · 名片面積 < 5%',
+    errBanner: '發生本機非預期錯誤，畫面已安全攔截。',
+    errReset: '重設狀態並恢復',
+    specTitle: '樣品估價規格卡',
+    colId: '編號',
+    colLabel: '標註',
+    colLen: '尺寸',
+    noDims: '尚未標註尺寸。',
+    contactHeader: '聯絡資訊',
+    fName: '聯絡',
+    fPhone: '電話',
+    fEmail: '信箱',
+    fQty: '數量',
+    fDue: '交期',
+    fNotes: '備註',
+    footerNote: '名片即卡尺本機量測・零上傳・開模前請以實體卡尺複測公差',
+    help1: '把標準 <strong>90×54 mm</strong> 名片（或 ISO／美規名片）平放在小樣品旁一拍，名片請佔畫面 <strong>5% 以上</strong>。',
+    help2: '拖拉 <strong>TL、TR、BR、BL</strong> 四個角點（附 3× 偏移放大鏡），純本機 DLT Homography 即時解算透視校正。',
+    help3: '切到「<strong>毫米量測</strong>」在共面樣品上點兩點畫尺寸線，高出桌面的 3D 結構會有視差誤差。',
+    help4: '對照拉平的名片縮圖輸入正確聯絡資訊（不做易錯的中文 OCR），即可輸出 <strong>規格卡 PNG</strong>、<strong>vCard (.vcf)</strong> 與 <strong>交期 .ics</strong> 行事曆提醒。',
+    help5: '<strong>隱私與離線：</strong>照片、名片資料與量測結果皆保留在本機，絕不上傳。即時相機需 HTTPS；無鏡頭或 HTTP 環境可使用照片上傳或互動示範樣品。',
+    helpNoteLabel: '操作重點',
+    errFileLoad: '無法讀取此圖片，請使用 JPG、PNG 或 WebP。'
+  },
+  'zh-CN': {
+    ...sharedEn,
+    name: '简体中文',
+    appTitle: '名片即卡尺',
+    appTag: '展会量测・纯本地离线',
+    pastTitle: '历史版本',
+    pastCurrent: '当前版本',
+    pastHint: '旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。',
+    openPast: '打开',
+    savePast: '下载',
+    pastAll: '显示全部版本',
+    pastLoading: '正在加载…',
+    pastEmpty: '暂无可用的旧版。',
+    pastUnavailable: '加载失败。请联网后重新展开历史版本。',
+    language: '语言',
+    auto: '自动检测',
+    help: '使用说明',
+    close: '关闭',
+    installApple: '在 Safari 中点“分享”→“添加到主屏幕”→“添加”。',
+    installAndroid: '在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。',
+    download: '下载离线版 HTML',
+    browserUpdates: '浏览器每次打开时自动检查并更新。',
+    updates: '主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。',
+    downloadHelp: '将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。',
+    fixedVersion: '离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。',
+    author: 'TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。',
+    moreApps: '查看 TaiOne 的其他应用 ↗',
+    checkUpdate: '检查更新并安装',
+    checking: '检查中…',
+    latest: '已是最新版。',
+    updated: '新版已下载，下次打开时生效。',
+    updateFailed: '更新失败，请检查网络后重试。',
+    stepCapture: '1. 拍摄',
+    stepMeasure: '2. 量测',
+    stepExport: '3. 导出',
+    btnCamera: '打开相机',
+    btnUpload: '拍照／选择照片',
+    btnDemo: '互动示范样品',
+    modeCorners: '校正四角',
+    modeMeasure: '毫米量测',
+    toExport: '生成报价卡 →',
+    dlPng: '规格卡 PNG',
+    dlVcf: 'vCard (.vcf)',
+    dlIcs: '交期 .ics'
+  },
+  ja: {
+    ...sharedEn,
+    name: '日本語',
+    appTitle: '名刺ノギス',
+    pastTitle: 'バージョン履歴',
+    pastCurrent: '現在のバージョン',
+    pastHint: '旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。',
+    openPast: '開く',
+    savePast: 'ダウンロード',
+    pastAll: 'すべて表示',
+    pastLoading: '読み込み中…',
+    pastEmpty: '利用できる旧版はありません。',
+    pastUnavailable: '接続を確認して履歴を開き直してください。',
+    language: '言語',
+    auto: '自動',
+    help: '使い方',
+    close: '閉じる',
+    installApple: 'Safari で「共有」→「ホーム画面に追加」→「追加」。',
+    installAndroid: 'Chrome で「⋮」→「インストール」または「ホーム画面に追加」。',
+    download: 'オフライン版 HTML を保存',
+    browserUpdates: 'ブラウザでは開くたびに更新を確認します。',
+    updates: 'インストール版は「更新を確認してインストール」を押したときだけ更新されます。',
+    downloadHelp: '現在の版をオフライン用 HTML として保存します。更新後は再ダウンロードしてください。',
+    fixedVersion: 'HTML ファイルはオンラインでも自動更新されません。新版は再度ダウンロードしてください。',
+    author: 'TaiOne は「台湾」と響きが似ています。',
+    moreApps: 'TaiOne の他のアプリを見る ↗',
+    checkUpdate: '更新を確認してインストール',
+    checking: '確認中…',
+    latest: '最新のバージョンです。',
+    updated: '次回起動時に適用されます。',
+    updateFailed: '更新できませんでした。',
+    stepCapture: '1. 撮影',
+    stepMeasure: '2. 測定',
+    stepExport: '3. 出力',
+    btnDemo: 'デモを試す',
+    btnUpload: '写真を選択／撮影'
+  },
+  ko: {
+    ...sharedEn,
+    name: '한국어',
+    appTitle: '명함 캘리퍼스',
+    pastTitle: '버전 기록',
+    pastCurrent: '현재 버전',
+    pastHint: '이전 버전은 새 탭에서 열리며 설정이 따로 저장됩니다.',
+    openPast: '열기',
+    savePast: '다운로드',
+    pastAll: '모두 표시',
+    pastLoading: '불러오는 중…',
+    pastEmpty: '이전 버전이 없습니다.',
+    pastUnavailable: '인터넷 연결을 확인하세요.',
+    language: '언어',
+    auto: '자동',
+    help: '도움말',
+    close: '닫기',
+    installApple: 'Safari에서 공유 → 홈 화면에 추가 → 추가.',
+    installAndroid: 'Chrome ⋮ 메뉴에서 설치 또는 홈 화면에 추가.',
+    download: '오프라인 HTML 다운로드',
+    browserUpdates: '브라우저에서 열 때마다 업데이트를 확인합니다.',
+    updates: '설치된 앱은 ‘업데이트 확인 및 설치’를 눌러야 업데이트됩니다.',
+    downloadHelp: '현재 버전을 오프라인 HTML로 저장합니다.',
+    fixedVersion: 'HTML 파일은 자동 업데이트되지 않습니다.',
+    author: 'TaiOne은 Taiwan과 발음이 비슷합니다.',
+    moreApps: 'TaiOne의 다른 앱 보기 ↗',
+    checkUpdate: '업데이트 확인 및 설치',
+    checking: '확인 중…',
+    latest: '최신 버전입니다.',
+    updated: '다음 실행 시 적용됩니다.',
+    updateFailed: '업데이트 실패.'
+  },
+  es: { ...sharedEn, name: 'Español', appTitle: 'Calibre Tarjeta', language: 'Idioma', auto: 'Automático', help: 'Ayuda', close: 'Cerrar', moreApps: 'Ver más apps de TaiOne ↗', download: 'Descargar HTML sin conexión', checkUpdate: 'Buscar e instalar actualizaciones', updates: 'Para actualizar, pulsa «Buscar e instalar actualizaciones».' },
+  pt: { ...sharedEn, name: 'Português', appTitle: 'Paquímetro Cartão', language: 'Idioma', auto: 'Automático', help: 'Ajuda', close: 'Fechar', moreApps: 'Ver mais apps de TaiOne ↗', download: 'Baixar HTML offline', checkUpdate: 'Verificar e instalar atualizações', updates: 'Toque em “Verificar e instalar atualizações” para atualizar.' },
+  fr: { ...sharedEn, name: 'Français', appTitle: 'Pied à carte', language: 'Langue', auto: 'Automatique', help: 'Aide', close: 'Fermer', moreApps: 'Voir plus d’apps par TaiOne ↗', download: 'Télécharger HTML hors ligne', checkUpdate: 'Rechercher et installer les mises à jour', updates: 'Choisissez « Rechercher et installer les mises à jour » pour mettre à jour.' },
+  de: { ...sharedEn, name: 'Deutsch', appTitle: 'Visitenkarten-Messschieber', language: 'Sprache', auto: 'Automatisch', help: 'Hilfe', close: 'Schließen', moreApps: 'Weitere Apps von TaiOne ↗', download: 'Offline-HTML laden', checkUpdate: 'Updates suchen und installieren', updates: 'Wählen Sie „Updates suchen und installieren“, um zu aktualisieren.' },
+  it: { ...sharedEn, name: 'Italiano', appTitle: 'Calibro Biglietto', language: 'Lingua', auto: 'Automatica', help: 'Guida', close: 'Chiudi', moreApps: 'Altre app di TaiOne ↗', download: 'Scarica HTML offline', checkUpdate: 'Cerca e installa aggiornamenti', updates: 'Seleziona «Cerca e installa aggiornamenti» per aggiornare.' },
+  ru: { ...sharedEn, name: 'Русский', appTitle: 'Визитка-штангенциркуль', language: 'Язык', auto: 'Авто', help: 'Справка', close: 'Закрыть', moreApps: 'Другие приложения TaiOne ↗', download: 'Скачать офлайн HTML', checkUpdate: 'Проверить и установить обновления', updates: 'Нажмите «Проверить и установить обновления».' },
+  tr: { ...sharedEn, name: 'Türkçe', appTitle: 'Kartvizit Kumpas', language: 'Dil', auto: 'Otomatik', help: 'Yardım', close: 'Kapat', moreApps: 'TaiOne’ın diğer uygulamaları ↗', download: 'Çevrimdışı HTML indir', checkUpdate: 'Güncellemeleri denetle ve yükle', updates: '“Güncellemeleri denetle ve yükle” seçeneğine dokunun.' },
+  ar: { ...sharedEn, name: 'العربية', appTitle: 'فرجار البطاقة', language: 'اللغة', auto: 'تلقائي', help: 'المساعدة', close: 'إغلاق', moreApps: 'المزيد من تطبيقات TaiOne ↗', download: 'تنزيل HTML دون اتصال', checkUpdate: 'التحقق من التحديثات وتثبيتها', updates: 'اختر «التحقق من التحديثات وتثبيتها» للتحديث.' },
+  hi: { ...sharedEn, name: 'हिन्दी', appTitle: 'कार्ड कैलिपर', language: 'भाषा', auto: 'स्वचालित', help: 'सहायता', close: 'बंद करें', moreApps: 'TaiOne के अन्य ऐप देखें ↗', download: 'ऑफ़लाइन HTML डाउनलोड करें', checkUpdate: 'अपडेट देखें और इंस्टॉल करें', updates: '“अपडेट देखें और इंस्टॉल करें” चुनें।' },
+  bn: { ...sharedEn, name: 'বাংলা', appTitle: 'কার্ড ক্যালিপার', language: 'ভাষা', auto: 'স্বয়ংক্রিয়', help: 'সহায়তা', close: 'বন্ধ করুন', moreApps: 'TaiOne-এর আরও অ্যাপ ↗', download: 'অফলাইন HTML ডাউনলোড', checkUpdate: 'আপডেট খুঁজুন ও ইনস্টল করুন', updates: '“আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন।' },
+  id: { ...sharedEn, name: 'Bahasa Indonesia', appTitle: 'Kaliper Kartu Nama', language: 'Bahasa', auto: 'Otomatis', help: 'Bantuan', close: 'Tutup', moreApps: 'Lihat aplikasi TaiOne lainnya ↗', download: 'Unduh HTML offline', checkUpdate: 'Periksa dan instal pembaruan', updates: 'Pilih “Periksa dan instal pembaruan” untuk memperbarui.' },
+  vi: { ...sharedEn, name: 'Tiếng Việt', appTitle: 'Thước kẹp danh thiếp', language: 'Ngôn ngữ', auto: 'Tự động', help: 'Hướng dẫn', close: 'Đóng', moreApps: 'Xem thêm ứng dụng của TaiOne ↗', download: 'Tải HTML ngoại tuyến', checkUpdate: 'Kiểm tra và cài đặt bản cập nhật', updates: 'Chọn “Kiểm tra và cài đặt bản cập nhật” để cập nhật.' },
+  th: { ...sharedEn, name: 'ไทย', appTitle: 'คาลิปเปอร์นามบัตร', language: 'ภาษา', auto: 'อัตโนมัติ', help: 'วิธีใช้', close: 'ปิด', moreApps: 'ดูแอปอื่นของ TaiOne ↗', download: 'ดาวน์โหลด HTML ออฟไลน์', checkUpdate: 'ตรวจสอบและติดตั้งการอัปเดต', updates: 'เลือก “ตรวจสอบและติดตั้งการอัปเดต” เพื่ออัปเดต' }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Pure JS DLT Homography solver (Hartley normalization + partial-pivoting Gaussian elimination).
+// Maps 4 image pixel corners [TL, TR, BR, BL] <-> real-world card plane (0,0)..(W,H) in millimeters.
+(function (root) {
+  function polygonArea(pts) {
+    let sum = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % pts.length];
+      sum += a.x * b.y - b.x * a.y;
+    }
+    return Math.abs(sum) * 0.5;
+  }
+
+  function isConvexQuad(pts) {
+    if (!Array.isArray(pts) || pts.length !== 4) return false;
+    let sign = 0;
+    for (let i = 0; i < 4; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % 4];
+      const c = pts[(i + 2) % 4];
+      if (![a.x, a.y, b.x, b.y, c.x, c.y].every(Number.isFinite)) return false;
+      const cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+      if (Math.abs(cross) < 1e-3) return false;
+      const s = Math.sign(cross);
+      if (sign === 0) sign = s;
+      else if (s !== sign) return false;
+    }
+    return true;
+  }
+
+  function normalizePoints(pts) {
+    let cx = 0;
+    let cy = 0;
+    for (const p of pts) {
+      cx += p.x;
+      cy += p.y;
+    }
+    cx /= pts.length;
+    cy /= pts.length;
+    let distSum = 0;
+    for (const p of pts) distSum += Math.hypot(p.x - cx, p.y - cy);
+    const scale = distSum > 1e-9 ? (Math.SQRT2 * pts.length) / distSum : 1;
+    const norm = pts.map(p => ({ x: (p.x - cx) * scale, y: (p.y - cy) * scale }));
+    const T = [scale, 0, -scale * cx, 0, scale, -scale * cy, 0, 0, 1];
+    const Tinv = [1 / scale, 0, cx, 0, 1 / scale, cy, 0, 0, 1];
+    return { norm, T, Tinv };
+  }
+
+  function mul3(A, B) {
+    const out = new Array(9).fill(0);
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        out[r * 3 + c] =
+          A[r * 3] * B[c] +
+          A[r * 3 + 1] * B[3 + c] +
+          A[r * 3 + 2] * B[6 + c];
+      }
+    }
+    return out;
+  }
+
+  function inv3(M) {
+    const [a, b, c, d, e, f, g, h, i] = M;
+    const A = e * i - f * h;
+    const B = -(d * i - f * g);
+    const C = d * h - e * g;
+    const D = -(b * i - c * h);
+    const E = a * i - c * g;
+    const F = -(a * h - b * g);
+    const G = b * f - c * e;
+    const H = -(a * f - c * d);
+    const I = a * e - b * d;
+    const det = a * A + b * B + c * C;
+    if (!Number.isFinite(det) || Math.abs(det) < 1e-12) return null;
+    const inv = 1 / det;
+    return [A * inv, D * inv, G * inv, B * inv, E * inv, H * inv, C * inv, F * inv, I * inv];
+  }
+
+  function solveLinear8(A, b) {
+    const n = 8;
+    const M = A.map((row, idx) => [...row, b[idx]]);
+    for (let col = 0; col < n; col++) {
+      let pivot = col;
+      let maxAbs = Math.abs(M[col][col]);
+      for (let row = col + 1; row < n; row++) {
+        const val = Math.abs(M[row][col]);
+        if (val > maxAbs) {
+          maxAbs = val;
+          pivot = row;
+        }
+      }
+      if (maxAbs < 1e-11) return null;
+      if (pivot !== col) {
+        const tmp = M[col];
+        M[col] = M[pivot];
+        M[pivot] = tmp;
+      }
+      const div = M[col][col];
+      for (let j = col; j <= n; j++) M[col][j] /= div;
+      for (let row = 0; row < n; row++) {
+        if (row === col) continue;
+        const factor = M[row][col];
+        for (let j = col; j <= n; j++) M[row][j] -= factor * M[col][j];
+      }
+    }
+    return M.map(row => row[n]);
+  }
+
+  // Solve 3x3 projective homography H such that H * src[i] ~ dst[i].
+  function solveHomography(srcPts, dstPts) {
+    if (srcPts.length !== 4 || dstPts.length !== 4) return null;
+    const s = normalizePoints(srcPts);
+    const d = normalizePoints(dstPts);
+    const A = [];
+    const b = [];
+    for (let i = 0; i < 4; i++) {
+      const { x: u, y: v } = s.norm[i];
+      const { x, y } = d.norm[i];
+      A.push([u, v, 1, 0, 0, 0, -x * u, -x * v]);
+      b.push(x);
+      A.push([0, 0, 0, u, v, 1, -y * u, -y * v]);
+      b.push(y);
+    }
+    const h = solveLinear8(A, b);
+    if (!h) return null;
+    const Hn = [h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], 1];
+    const H = mul3(d.Tinv, mul3(Hn, s.T));
+    const scale = Math.abs(H[8]) > 1e-9 ? H[8] : 1;
+    return H.map(v => v / scale);
+  }
+
+  function applyHomography(H, pt) {
+    const w = H[6] * pt.x + H[7] * pt.y + H[8];
+    if (!Number.isFinite(w) || Math.abs(w) < 1e-9) return null;
+    return {
+      x: (H[0] * pt.x + H[1] * pt.y + H[2]) / w,
+      y: (H[3] * pt.x + H[4] * pt.y + H[5]) / w,
+      w
+    };
+  }
+
+  function orderCardCorners(pts) {
+    if (!Array.isArray(pts) || pts.length !== 4) return pts;
+    const cx = pts.reduce((a, p) => a + p.x, 0) / 4;
+    const cy = pts.reduce((a, p) => a + p.y, 0) / 4;
+    const sorted = [...pts].sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
+    // Pick top-left as the vertex with smallest x + y.
+    let tlIdx = 0;
+    let best = Infinity;
+    for (let i = 0; i < 4; i++) {
+      const score = sorted[i].x + sorted[i].y;
+      if (score < best) {
+        best = score;
+        tlIdx = i;
+      }
+    }
+    return [0, 1, 2, 3].map(k => sorted[(tlIdx + k) % 4]);
+  }
+
+  // Build full calibration model from 4 card pixel corners, image dimensions, and card mm size.
+  function calibrate(corners, imgW, imgH, cardW, cardH) {
+    if (!imgW || !imgH || !cardW || !cardH) return { ok: false, reason: 'missing-dims' };
+    if (!isConvexQuad(corners)) return { ok: false, reason: 'invalid-quad' };
+    const areaPx = polygonArea(corners);
+    const areaRatio = areaPx / (imgW * imgH);
+    const dst = [
+      { x: 0, y: 0 },
+      { x: cardW, y: 0 },
+      { x: cardW, y: cardH },
+      { x: 0, y: cardH }
+    ];
+    const imgToMm = solveHomography(corners, dst);
+    if (!imgToMm) return { ok: false, reason: 'singular' };
+    const mmToImg = inv3(imgToMm);
+    if (!mmToImg) return { ok: false, reason: 'singular' };
+
+    // Estimate rough aspect sanity & edge length ratio warning.
+    const topPx = Math.hypot(corners[1].x - corners[0].x, corners[1].y - corners[0].y);
+    const botPx = Math.hypot(corners[2].x - corners[3].x, corners[2].y - corners[3].y);
+    const leftPx = Math.hypot(corners[3].x - corners[0].x, corners[3].y - corners[0].y);
+    const rightPx = Math.hypot(corners[2].x - corners[1].x, corners[2].y - corners[1].y);
+    const skewRatio = Math.max(
+      Math.max(topPx, botPx) / Math.max(1, Math.min(topPx, botPx)),
+      Math.max(leftPx, rightPx) / Math.max(1, Math.min(leftPx, rightPx))
+    );
+    const minAreaOk = areaRatio >= 0.05;
+    const minSidePx = Math.min(topPx, botPx, leftPx, rightPx);
+
+    return {
+      ok: true,
+      areaPx,
+      areaRatio,
+      minAreaOk,
+      skewRatio,
+      highSkew: skewRatio > 1.75,
+      minSidePx,
+      imgToMm,
+      mmToImg,
+      cardW,
+      cardH
+    };
+  }
+
+  function measureMm(cal, p1, p2) {
+    if (!cal?.ok) return null;
+    const m1 = applyHomography(cal.imgToMm, p1);
+    const m2 = applyHomography(cal.imgToMm, p2);
+    if (!m1 || !m2) return null;
+    const dx = Math.abs(m2.x - m1.x);
+    const dy = Math.abs(m2.y - m1.y);
+    return {
+      length: Math.hypot(dx, dy),
+      dx,
+      dy,
+      m1,
+      m2
+    };
+  }
+
+  // Bilinear warp from source ImageData using H_mm_to_img onto a target canvas ImageData.
+  function warpToPlane(srcData, srcW, srcH, mmToImg, minX, minY, pxPerMm, outW, outH) {
+    const out = new Uint8ClampedArray(outW * outH * 4);
+    const [h0, h1, h2, h3, h4, h5, h6, h7, h8] = mmToImg;
+    for (let oy = 0; oy < outH; oy++) {
+      const ym = minY + oy / pxPerMm;
+      const rowBase = oy * outW * 4;
+      for (let ox = 0; ox < outW; ox++) {
+        const xm = minX + ox / pxPerMm;
+        const w = h6 * xm + h7 * ym + h8;
+        if (w <= 1e-6) continue;
+        const sx = (h0 * xm + h1 * ym + h2) / w;
+        const sy = (h3 * xm + h4 * ym + h5) / w;
+        if (sx < 0 || sy < 0 || sx >= srcW - 1 || sy >= srcH - 1) {
+          const oi = rowBase + ox * 4;
+          out[oi] = 240; out[oi + 1] = 238; out[oi + 2] = 230; out[oi + 3] = 255;
+          continue;
+        }
+        const x0 = sx | 0;
+        const y0 = sy | 0;
+        const fx = sx - x0;
+        const fy = sy - y0;
+        const i00 = (y0 * srcW + x0) * 4;
+        const i10 = i00 + 4;
+        const i01 = i00 + srcW * 4;
+        const i11 = i01 + 4;
+        const w00 = (1 - fx) * (1 - fy);
+        const w10 = fx * (1 - fy);
+        const w01 = (1 - fx) * fy;
+        const w11 = fx * fy;
+        const oi = rowBase + ox * 4;
+        out[oi] = srcData[i00] * w00 + srcData[i10] * w10 + srcData[i01] * w01 + srcData[i11] * w11;
+        out[oi + 1] = srcData[i00 + 1] * w00 + srcData[i10 + 1] * w10 + srcData[i01 + 1] * w01 + srcData[i11 + 1] * w11;
+        out[oi + 2] = srcData[i00 + 2] * w00 + srcData[i10 + 2] * w10 + srcData[i01 + 2] * w01 + srcData[i11 + 2] * w11;
+        out[oi + 3] = 255;
+      }
+    }
+    return out;
+  }
+
+  // Compute safe rectified viewport bounds in mm covering the card + image interior + measurement points.
+  function computePlaneBounds(cal, imgW, imgH, extraMmPts = [], maxOutSide = 960) {
+    const pad = 18;
+    let minX = -pad;
+    let minY = -pad;
+    let maxX = cal.cardW + pad;
+    let maxY = cal.cardH + pad;
+    const probe = [];
+    for (let i = 0; i <= 4; i++) {
+      const tx = (i / 4) * imgW;
+      const ty = (i / 4) * imgH;
+      probe.push({ x: tx, y: 0 }, { x: tx, y: imgH }, { x: 0, y: ty }, { x: imgW, y: ty });
+    }
+    const maxSpan = Math.max(cal.cardW, cal.cardH) * 5.2;
+    const cx = cal.cardW / 2;
+    const cy = cal.cardH / 2;
+    for (const p of probe) {
+      const m = applyHomography(cal.imgToMm, p);
+      if (!m || m.w <= 0.15) continue;
+      if (Math.abs(m.x - cx) < maxSpan && Math.abs(m.y - cy) < maxSpan) {
+        if (m.x < minX) minX = m.x;
+        if (m.y < minY) minY = m.y;
+        if (m.x > maxX) maxX = m.x;
+        if (m.y > maxY) maxY = m.y;
+      }
+    }
+    for (const m of extraMmPts) {
+      if (!m) continue;
+      minX = Math.min(minX, m.x - 16);
+      minY = Math.min(minY, m.y - 16);
+      maxX = Math.max(maxX, m.x + 16);
+      maxY = Math.max(maxY, m.y + 16);
+    }
+    const spanX = Math.max(cal.cardW + 20, maxX - minX);
+    const spanY = Math.max(cal.cardH + 20, maxY - minY);
+    const pxPerMm = Math.min(maxOutSide / spanX, maxOutSide / spanY, 7);
+    const outW = Math.max(64, Math.round(spanX * pxPerMm));
+    const outH = Math.max(64, Math.round(spanY * pxPerMm));
+    return { minX, minY, maxX, maxY, spanX, spanY, pxPerMm, outW, outH };
+  }
+
+  const api = {
+    polygonArea,
+    isConvexQuad,
+    solveHomography,
+    inv3,
+    applyHomography,
+    orderCardCorners,
+    calibrate,
+    measureMm,
+    warpToPlane,
+    computePlaneBounds
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (root) root.BoothHomography = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+'use strict';
+
+// Pure JS exporters for BoothCaliper: RFC vCard 3.0 (.vcf), RFC 5545 iCalendar (.ics),
+// and HiDPI Factory Quotation Spec Card PNG renderer.
+(function (root) {
+  const escVCard = s => String(s ?? '')
+    .replaceAll('\\', '\\\\')
+    .replaceAll('\r\n', '\\n')
+    .replaceAll('\n', '\\n')
+    .replaceAll('\r', '\\n')
+    .replaceAll(';', '\\;')
+    .replaceAll(',', '\\,');
+
+  const escICS = s => String(s ?? '')
+    .replaceAll('\\', '\\\\')
+    .replaceAll('\r\n', '\\n')
+    .replaceAll('\n', '\\n')
+    .replaceAll('\r', '\\n')
+    .replaceAll(';', '\\;')
+    .replaceAll(',', '\\,');
+
+  function safeSlug(s) {
+    const clean = String(s || 'sample')
+      .trim()
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}-]+/gu, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 32);
+    return clean || 'sample';
+  }
+
+  function splitPersonName(full) {
+    const clean = String(full || '').trim();
+    if (!clean) return { last: '', first: '' };
+    const parts = clean.split(/\s+/);
+    if (parts.length >= 2) return { first: parts.slice(0, -1).join(' '), last: parts[parts.length - 1] };
+    // For single CJK full names (e.g. 林志明), keep family name separate when 2-4 chars.
+    if (/^[\p{Script=Han}]{2,4}$/u.test(clean)) return { last: clean[0], first: clean.slice(1) };
+    return { last: clean, first: '' };
+  }
+
+  function buildVCard(contact, measurements, cardSpec, notesExtra) {
+    const fullName = String(contact.name || '').trim() || String(contact.company || '').trim() || 'Booth Contact';
+    const { last, first } = splitPersonName(contact.name || fullName);
+    const dimSummary = measurements.map((m, i) =>
+      `L${i + 1}${m.label ? ' ' + m.label : ''}: ${m.length.toFixed(1)} mm`
+    ).join(' | ');
+    const noteParts = [
+      contact.sampleName ? `Sample: ${contact.sampleName}` : '',
+      contact.qty ? `Qty/MOQ: ${contact.qty}` : '',
+      contact.dueDate ? `Target Date: ${contact.dueDate}` : '',
+      dimSummary ? `Dims (${cardSpec}): ${dimSummary}` : '',
+      contact.notes || '',
+      notesExtra || ''
+    ].filter(Boolean);
+    const lines = [
+      'BEGIN:VCARD',
+      'VERSION:3.0',
+      `N:${escVCard(last)};${escVCard(first)};;;`,
+      `FN:${escVCard(fullName)}`
+    ];
+    if (contact.company?.trim()) lines.push(`ORG:${escVCard(contact.company.trim())}`);
+    if (contact.title?.trim()) lines.push(`TITLE:${escVCard(contact.title.trim())}`);
+    if (contact.phone?.trim()) lines.push(`TEL;TYPE=CELL,VOICE:${escVCard(contact.phone.trim())}`);
+    if (contact.email?.trim()) lines.push(`EMAIL;TYPE=WORK,INTERNET:${escVCard(contact.email.trim())}`);
+    if (noteParts.length) lines.push(`NOTE:${escVCard(noteParts.join('\n'))}`);
+    lines.push('PRODID:-//TaiOne//BoothCaliper//EN');
+    lines.push('REV:' + new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z'));
+    lines.push('END:VCARD');
+    return lines.join('\r\n') + '\r\n';
+  }
+
+  function pad2(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function toICSStamp(dateObj) {
+    return `${dateObj.getUTCFullYear()}${pad2(dateObj.getUTCMonth() + 1)}${pad2(dateObj.getUTCDate())}T${pad2(dateObj.getUTCHours())}${pad2(dateObj.getUTCMinutes())}${pad2(dateObj.getUTCSeconds())}Z`;
+  }
+
+  function foldICS(line) {
+    // Simple safe UTF-8 folding around 70 bytes keeps RFC 5545 parsers happy.
+    const out = [];
+    let cur = '';
+    let bytes = 0;
+    for (const ch of line) {
+      const b = ch.codePointAt(0) <= 0x7f ? 1 : ch.codePointAt(0) <= 0x7ff ? 2 : ch.codePointAt(0) <= 0xffff ? 3 : 4;
+      if (bytes + b > 72 && cur) {
+        out.push(cur);
+        cur = ' ' + ch;
+        bytes = 1 + b;
+      } else {
+        cur += ch;
+        bytes += b;
+      }
+    }
+    if (cur) out.push(cur);
+    return out.join('\r\n');
+  }
+
+  function buildICS(contact, measurements, cardSpec, options = {}) {
+    const dueStr = String(contact.dueDate || '').trim();
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dueStr);
+    const now = options.now instanceof Date ? options.now : new Date();
+    const targetDate = match
+      ? new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
+      : new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 3));
+    const endDate = new Date(targetDate.getTime() + 86400000);
+    const fmtDate = d => `${d.getUTCFullYear()}${pad2(d.getUTCMonth() + 1)}${pad2(d.getUTCDate())}`;
+    const sample = String(contact.sampleName || '').trim() || 'Sample Quote';
+    const who = [contact.company, contact.name].map(s => String(s || '').trim()).filter(Boolean).join(' · ');
+    const summary = options.prefix
+      ? `${options.prefix}: ${sample}${who ? ' (' + who + ')' : ''}`
+      : `Quote / Delivery Follow-up: ${sample}${who ? ' (' + who + ')' : ''}`;
+    const descParts = [
+      who ? `Contact: ${who}` : '',
+      contact.phone ? `Tel: ${contact.phone}` : '',
+      contact.email ? `Email: ${contact.email}` : '',
+      contact.qty ? `Qty/MOQ: ${contact.qty}` : '',
+      `Card ref: ${cardSpec}`,
+      ...measurements.map((m, i) => `L${i + 1}${m.label ? ' ' + m.label : ''}: ${m.length.toFixed(1)} mm (${m.dx.toFixed(1)} x ${m.dy.toFixed(1)} mm)`),
+      contact.notes ? `Notes: ${contact.notes}` : ''
+    ].filter(Boolean);
+    const uid = `booth-caliper-${fmtDate(targetDate)}-${safeSlug(sample)}-${Math.abs(hashStr(summary + descParts.join('|'))).toString(36)}@local`;
+    const lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//TaiOne//BoothCaliper//EN',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
+      'BEGIN:VEVENT',
+      `UID:${uid}`,
+      `DTSTAMP:${toICSStamp(now)}`,
+      `DTSTART;VALUE=DATE:${fmtDate(targetDate)}`,
+      `DTEND;VALUE=DATE:${fmtDate(endDate)}`,
+      `SUMMARY:${escICS(summary)}`,
+      `DESCRIPTION:${escICS(descParts.join('\n'))}`,
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:${escICS(summary)}`,
+      'TRIGGER:-P1D',
+      'END:VALARM',
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:${escICS(summary)}`,
+      'TRIGGER:PT9H',
+      'END:VALARM',
+      'END:VEVENT',
+      'END:VCALENDAR'
+    ];
+    return lines.map(foldICS).join('\r\n') + '\r\n';
+  }
+
+  function hashStr(s) {
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawSpecCardCanvas(opts) {
+    const {
+      annotatedCanvas,
+      cardCropCanvas,
+      calibration,
+      cardLabel,
+      measurements,
+      contact,
+      labels,
+      timestampText
+    } = opts;
+    const W = 1200;
+    const pad = 44;
+    const contentW = W - pad * 2;
+    const imgMaxH = 620;
+    const srcW = annotatedCanvas?.width || 960;
+    const srcH = annotatedCanvas?.height || 640;
+    const scale = Math.min(contentW / srcW, imgMaxH / srcH);
+    const drawW = Math.round(srcW * scale);
+    const drawH = Math.round(srcH * scale);
+
+    const rowH = 38;
+    const tableRows = Math.max(1, measurements.length);
+    const tableH = 44 + tableRows * rowH;
+    const infoH = 220;
+    const headerH = 112;
+    const footerH = 64;
+    const H = headerH + drawH + 28 + Math.max(tableH, infoH) + 28 + footerH;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    // Muji warm paper background
+    ctx.fillStyle = '#f5f3ec';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#fffef9';
+    drawRoundedRect(ctx, 20, 20, W - 40, H - 40, 20);
+    ctx.fill();
+    ctx.strokeStyle = '#deddd2';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Header band
+    const title = String(contact.sampleName || '').trim() || labels.specTitle;
+    ctx.fillStyle = '#2c382f';
+    ctx.font = '700 32px system-ui, -apple-system, sans-serif';
+    ctx.textBaseline = 'top';
+    ctx.fillText(title.slice(0, 42), pad, 42);
+
+    ctx.fillStyle = '#5c665d';
+    ctx.font = '400 18px system-ui, -apple-system, sans-serif';
+    ctx.fillText(`${labels.brand} · ${timestampText}`, pad, 84);
+
+    // Calibration badge on right
+    const areaPct = calibration?.ok ? (calibration.areaRatio * 100).toFixed(1) : '0.0';
+    const isVerified = Boolean(calibration?.ok && calibration.minAreaOk);
+    const badgeText = isVerified
+      ? `✓ ${cardLabel} · ${areaPct}%`
+      : `⚠ ${cardLabel} · ${areaPct}% (<5%)`;
+    ctx.font = '600 17px system-ui, -apple-system, sans-serif';
+    const bw = ctx.measureText(badgeText).width + 32;
+    drawRoundedRect(ctx, W - pad - bw, 46, bw, 40, 20);
+    ctx.fillStyle = isVerified ? '#e2f0e9' : '#fbe8dc';
+    ctx.fill();
+    ctx.strokeStyle = isVerified ? '#2f5d50' : '#b44c1e';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = isVerified ? '#20443a' : '#8c3410';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(badgeText, W - pad - bw / 2, 66);
+    ctx.textAlign = 'left';
+
+    // Divider
+    ctx.strokeStyle = '#e5e4da';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(pad, headerH);
+    ctx.lineTo(W - pad, headerH);
+    ctx.stroke();
+
+    // Annotated image box
+    const imgBoxY = headerH + 16;
+    const imgX = pad + Math.round((contentW - drawW) / 2);
+    ctx.fillStyle = '#eae8df';
+    drawRoundedRect(ctx, pad, imgBoxY, contentW, drawH, 12);
+    ctx.fill();
+    if (annotatedCanvas) {
+      ctx.save();
+      drawRoundedRect(ctx, pad, imgBoxY, contentW, drawH, 12);
+      ctx.clip();
+      ctx.drawImage(annotatedCanvas, imgX, imgBoxY, drawW, drawH);
+      ctx.restore();
+    }
+    if (!isVerified) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(180, 76, 30, 0.88)';
+      drawRoundedRect(ctx, pad + 16, imgBoxY + 16, 350, 38, 8);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = '700 16px system-ui, -apple-system, sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(labels.lowAccStamp, pad + 30, imgBoxY + 35);
+      ctx.restore();
+    }
+
+    // Two-column bottom section: Left measurements table, Right contact + mini card
+    const botY = imgBoxY + drawH + 24;
+    const leftW = Math.round(contentW * 0.56);
+    const rightX = pad + leftW + 24;
+    const rightW = contentW - leftW - 24;
+
+    // Measurements Table
+    ctx.fillStyle = '#2f5d50';
+    drawRoundedRect(ctx, pad, botY, leftW, 38, 8);
+    ctx.fill();
+    ctx.fillStyle = '#fffef9';
+    ctx.font = '600 16px system-ui, -apple-system, sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(labels.colId, pad + 14, botY + 19);
+    ctx.fillText(labels.colLabel, pad + 68, botY + 19);
+    ctx.textAlign = 'right';
+    ctx.fillText(labels.colLen, pad + leftW - 140, botY + 19);
+    ctx.fillText('ΔX × ΔY', pad + leftW - 14, botY + 19);
+    ctx.textAlign = 'left';
+
+    if (!measurements.length) {
+      ctx.fillStyle = '#6f7770';
+      ctx.font = '400 16px system-ui, -apple-system, sans-serif';
+      ctx.fillText(labels.noDims, pad + 14, botY + 62);
+    } else {
+      measurements.forEach((m, i) => {
+        const ry = botY + 42 + i * rowH;
+        if (i % 2 === 1) {
+          ctx.fillStyle = '#f2f1e8';
+          ctx.fillRect(pad, ry, leftW, rowH);
+        }
+        ctx.fillStyle = '#2f5d50';
+        ctx.font = '700 16px system-ui, -apple-system, sans-serif';
+        ctx.fillText(`L${i + 1}`, pad + 14, ry + rowH / 2);
+        ctx.fillStyle = '#2c382f';
+        ctx.font = '400 16px system-ui, -apple-system, sans-serif';
+        ctx.fillText(String(m.label || '—').slice(0, 18), pad + 68, ry + rowH / 2);
+        ctx.textAlign = 'right';
+        ctx.font = '700 17px system-ui, -apple-system, sans-serif';
+        ctx.fillText(`${m.length.toFixed(1)} mm`, pad + leftW - 140, ry + rowH / 2);
+        ctx.fillStyle = '#5c665d';
+        ctx.font = '400 14px system-ui, -apple-system, sans-serif';
+        ctx.fillText(`${m.dx.toFixed(1)} × ${m.dy.toFixed(1)}`, pad + leftW - 14, ry + rowH / 2);
+        ctx.textAlign = 'left';
+      });
+    }
+
+    // Contact / Quote box on right
+    const cardBoxH = Math.max(tableH, infoH);
+    ctx.fillStyle = '#f5f3ec';
+    drawRoundedRect(ctx, rightX, botY, rightW, cardBoxH, 12);
+    ctx.fill();
+    ctx.strokeStyle = '#deddd2';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    let cy = botY + 20;
+    const textMaxW = cardCropCanvas ? rightW - 156 : rightW - 32;
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#2c382f';
+    ctx.font = '700 19px system-ui, -apple-system, sans-serif';
+    ctx.fillText((contact.company || labels.contactHeader).slice(0, 24), rightX + 16, cy, textMaxW);
+    cy += 28;
+    const fields = [
+      [labels.fName, [contact.name, contact.title].filter(Boolean).join(' · ')],
+      [labels.fPhone, contact.phone],
+      [labels.fEmail, contact.email],
+      [labels.fQty, contact.qty],
+      [labels.fDue, contact.dueDate],
+      [labels.fNotes, contact.notes]
+    ].filter(([, v]) => String(v || '').trim());
+    ctx.font = '400 15px system-ui, -apple-system, sans-serif';
+    for (const [k, v] of fields) {
+      if (cy > botY + cardBoxH - 22) break;
+      ctx.fillStyle = '#626c63';
+      const line = `${k}: ${String(v).replace(/\s+/g, ' ')}`;
+      ctx.fillText(line.slice(0, 38), rightX + 16, cy, textMaxW);
+      cy += 24;
+    }
+
+    if (cardCropCanvas) {
+      const tw = 128;
+      const th = Math.round(tw * (cardCropCanvas.height / Math.max(1, cardCropCanvas.width)));
+      const tx = rightX + rightW - tw - 14;
+      const ty = botY + 18;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(tx - 2, ty - 2, tw + 4, th + 4);
+      ctx.drawImage(cardCropCanvas, tx, ty, tw, th);
+      ctx.strokeStyle = '#c8c6ba';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(tx, ty, tw, th);
+    }
+
+    // Footer disclaimer
+    const footY = H - 56;
+    ctx.strokeStyle = '#e5e4da';
+    ctx.beginPath();
+    ctx.moveTo(pad, footY - 10);
+    ctx.lineTo(W - pad, footY - 10);
+    ctx.stroke();
+    ctx.fillStyle = '#6f7770';
+    ctx.font = '400 14px system-ui, -apple-system, sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(labels.footerNote, pad, footY + 14);
+    ctx.textAlign = 'right';
+    ctx.fillText('by TaiOne', W - pad, footY + 14);
+    ctx.textAlign = 'left';
+
+    return canvas;
+  }
+
+  const api = {
+    safeSlug,
+    buildVCard,
+    buildICS,
+    drawSpecCardCanvas
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (root) root.BoothExport = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+'use strict';
+
+// Generates a realistic, perspective-warped trade-show desk photo (1280x900)
+// using an exact projective transform so users can immediately verify Homography
+// unwarping and millimeter accuracy (card 90x54 mm + CNC aluminum bracket 62x38 mm).
+(function (root) {
+  function createDemoScene() {
+    const W = 1280;
+    const H = 900;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    // Warm matte booth tabletop surface (subtle gradient + fine grain)
+    const grad = ctx.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, '#c8bfa9');
+    grad.addColorStop(0.55, '#b8ae96');
+    grad.addColorStop(1, '#a59b83');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle tabletop cutting-mat style grid lines
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 64) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    for (let y = 0; y < H; y += 64) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+
+    // Plane coordinate system:
+    // Business card sits at mm (0,0) .. (90,54).
+    // Brushed aluminum flange bracket sits beside it at mm (108,-6) .. (170,54)
+    // Wait: let's place bracket cleanly at mm (108, 4) .. (170, 42) => exact 62.0 x 38.0 mm!
+    // Perspective target corners of the card (occupying ~14.5% of image area -> passes >=5% gate!)
+    const cardCorners = [
+      { x: 168, y: 274 }, // TL (0,0)
+      { x: 602, y: 232 }, // TR (90,0)
+      { x: 632, y: 516 }, // BR (90,54)
+      { x: 142, y: 544 }  // BL (0,54)
+    ];
+    const srcMm = [
+      { x: 0, y: 0 },
+      { x: 90, y: 0 },
+      { x: 90, y: 54 },
+      { x: 0, y: 54 }
+    ];
+    const mmToImg = root.BoothHomography.solveHomography(srcMm, cardCorners);
+    const map = (xm, ym) => root.BoothHomography.applyHomography(mmToImg, { x: xm, y: ym });
+
+    function poly(pts) {
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.closePath();
+    }
+
+    // Soft cast shadows on table
+    ctx.save();
+    ctx.fillStyle = 'rgba(42, 36, 26, 0.24)';
+    ctx.filter = 'blur(8px)';
+    poly(cardCorners.map(p => ({ x: p.x + 8, y: p.y + 10 })));
+    ctx.fill();
+    const bShadow = [
+      map(108, 4), map(170, 4), map(170, 42), map(108, 42)
+    ].map(p => ({ x: p.x + 14, y: p.y + 18 }));
+    poly(bShadow);
+    ctx.fill();
+    ctx.restore();
+
+    // Render high-res flat business card texture, then warp via triangle strips or per-pixel homography.
+    const texW = 900;
+    const texH = 540;
+    const cardTex = document.createElement('canvas');
+    cardTex.width = texW;
+    cardTex.height = texH;
+    const c = cardTex.getContext('2d');
+    c.fillStyle = '#fcfbf6';
+    c.fillRect(0, 0, texW, texH);
+    // Accent left stripe
+    c.fillStyle = '#2f5d50';
+    c.fillRect(0, 0, 26, texH);
+    c.fillStyle = '#c88a2e';
+    c.fillRect(26, 0, 6, texH);
+    // Card border hairline
+    c.strokeStyle = '#d4d2c7';
+    c.lineWidth = 4;
+    c.strokeRect(2, 2, texW - 4, texH - 4);
+    // Brand mark
+    c.fillStyle = '#2f5d50';
+    c.font = '700 38px system-ui, -apple-system, sans-serif';
+    c.fillText('達峰精密工業', 74, 96);
+    c.fillStyle = '#5c6a62';
+    c.font = '600 22px system-ui, -apple-system, sans-serif';
+    c.fillText('APEX PRECISION CO., LTD.', 74, 134);
+    // Divider
+    c.strokeStyle = '#deddd2';
+    c.lineWidth = 2;
+    c.beginPath(); c.moveTo(74, 174); c.lineTo(830, 174); c.stroke();
+    // Person
+    c.fillStyle = '#1f2822';
+    c.font = '700 44px system-ui, -apple-system, sans-serif';
+    c.fillText('林志明  Kevin Lin', 74, 248);
+    c.fillStyle = '#2f5d50';
+    c.font = '600 24px system-ui, -apple-system, sans-serif';
+    c.fillText('業務經理 · Sales Manager', 74, 294);
+    // Details
+    c.fillStyle = '#3a443c';
+    c.font = '500 24px system-ui, -apple-system, sans-serif';
+    c.fillText('TEL   +886-2-2790-5588', 74, 376);
+    c.fillText('MAIL  kevin@apex-precision.example', 74, 418);
+    c.fillText('ADDR  台北市內湖區瑞光路 188 號 5F', 74, 460);
+    // Small geometric emblem top-right
+    c.strokeStyle = '#2f5d50';
+    c.lineWidth = 8;
+    c.strokeRect(752, 68, 72, 72);
+    c.fillStyle = '#c88a2e';
+    c.beginPath(); c.arc(788, 104, 14, 0, Math.PI * 2); c.fill();
+
+    // Warp card texture onto tabletop accurately using Homography pixel sampling.
+    const cardData = c.getImageData(0, 0, texW, texH).data;
+    const imgToMm = root.BoothHomography.inv3(mmToImg);
+    const minU = Math.floor(Math.min(...cardCorners.map(p => p.x))) - 2;
+    const maxU = Math.ceil(Math.max(...cardCorners.map(p => p.x))) + 2;
+    const minV = Math.floor(Math.min(...cardCorners.map(p => p.y))) - 2;
+    const maxV = Math.ceil(Math.max(...cardCorners.map(p => p.y))) + 2;
+    const frame = ctx.getImageData(minU, minV, maxU - minU, maxV - minV);
+    const fd = frame.data;
+    const fw = frame.width;
+    for (let y = 0; y < frame.height; y++) {
+      const py = minV + y;
+      for (let x = 0; x < fw; x++) {
+        const px = minU + x;
+        const m = root.BoothHomography.applyHomography(imgToMm, { x: px, y: py });
+        if (!m || m.x < 0 || m.y < 0 || m.x >= 90 || m.y >= 54) continue;
+        const tx = Math.min(texW - 1, Math.max(0, Math.round((m.x / 90) * (texW - 1))));
+        const ty = Math.min(texH - 1, Math.max(0, Math.round((m.y / 54) * (texH - 1))));
+        const ti = (ty * texW + tx) * 4;
+        const fi = (y * fw + x) * 4;
+        // Slight paper shading across card plane for realism
+        const shade = 0.96 + 0.05 * (1 - m.x / 90);
+        fd[fi] = Math.min(255, cardData[ti] * shade);
+        fd[fi + 1] = Math.min(255, cardData[ti + 1] * shade);
+        fd[fi + 2] = Math.min(255, cardData[ti + 2] * shade);
+        fd[fi + 3] = 255;
+      }
+    }
+    ctx.putImageData(frame, minU, minV);
+
+    // Draw realistic machined CNC aluminum mounting bracket on the SAME flat plane!
+    // Exact true dimensions: X in [108, 170] (62.0 mm wide), Y in [4, 42] (38.0 mm tall).
+    // Two Ø8mm mounting holes centered at (117, 23) and (161, 23) -> pitch = 44.0 mm!
+    // One center bore Ø14mm centered at (139, 23).
+    const bTexW = 620;
+    const bTexH = 380;
+    const bCanvas = document.createElement('canvas');
+    bCanvas.width = bTexW;
+    bCanvas.height = bTexH;
+    const bc = bCanvas.getContext('2d');
+    const bg = bc.createLinearGradient(0, 0, bTexW, bTexH);
+    bg.addColorStop(0, '#cfd5d8');
+    bg.addColorStop(0.35, '#e8ecef');
+    bg.addColorStop(0.65, '#bfc7cc');
+    bg.addColorStop(1, '#d9dfe2');
+    bc.fillStyle = bg;
+    bc.fillRect(0, 0, bTexW, bTexH);
+    // Brushed metal horizontal lines
+    bc.strokeStyle = 'rgba(255,255,255,0.22)';
+    for (let y = 0; y < bTexH; y += 3) {
+      bc.beginPath(); bc.moveTo(0, y); bc.lineTo(bTexW, y); bc.stroke();
+    }
+    // Chamfered edge
+    bc.strokeStyle = '#7b858b';
+    bc.lineWidth = 8;
+    bc.strokeRect(4, 4, bTexW - 8, bTexH - 8);
+    bc.strokeStyle = '#f8fafb';
+    bc.lineWidth = 3;
+    bc.strokeRect(10, 10, bTexW - 20, bTexH - 20);
+    // Holes punched transparently via destination-out? Paint dark tabletop color + machined bevel instead!
+    const holes = [
+      { x: 90, y: 190, r: 40 },  // left Ø8.0mm -> mm (117,23)
+      { x: 530, y: 190, r: 40 }, // right Ø8.0mm -> mm (161,23)
+      { x: 310, y: 190, r: 70 }  // center Ø14.0mm -> mm (139,23)
+    ];
+    for (const h of holes) {
+      bc.fillStyle = '#8b9499';
+      bc.beginPath(); bc.arc(h.x, h.y, h.r + 7, 0, Math.PI * 2); bc.fill();
+      bc.fillStyle = '#998f79';
+      bc.beginPath(); bc.arc(h.x, h.y, h.r, 0, Math.PI * 2); bc.fill();
+      bc.strokeStyle = 'rgba(40,34,24,0.45)';
+      bc.lineWidth = 5;
+      bc.beginPath(); bc.arc(h.x + 2, h.y + 3, h.r - 2, Math.PI * 0.9, Math.PI * 1.9); bc.stroke();
+    }
+    // Engraved part number
+    bc.fillStyle = '#535e63';
+    bc.font = '600 18px monospace';
+    bc.fillText('AL6061 · REV-B', 228, 344);
+
+    // Subtle 2mm machined plate thickness edge illusion along bottom/right sides
+    const edgeCorners = [
+      map(170, 4), map(170, 42), map(108, 42)
+    ];
+    ctx.fillStyle = '#6f797f';
+    poly([
+      edgeCorners[1], edgeCorners[2],
+      { x: edgeCorners[2].x + 2, y: edgeCorners[2].y + 8 },
+      { x: edgeCorners[1].x + 3, y: edgeCorners[1].y + 8 }
+    ]);
+    ctx.fill();
+    poly([
+      edgeCorners[0], edgeCorners[1],
+      { x: edgeCorners[1].x + 3, y: edgeCorners[1].y + 8 },
+      { x: edgeCorners[0].x + 3, y: edgeCorners[0].y + 7 }
+    ]);
+    ctx.fill();
+
+    // Warp bracket texture onto exact mm rect [108..170] x [4..42]
+    const bData = bc.getImageData(0, 0, bTexW, bTexH).data;
+    const bPts = [map(108, 4), map(170, 4), map(170, 42), map(108, 42)];
+    const bu0 = Math.floor(Math.min(...bPts.map(p => p.x))) - 2;
+    const bu1 = Math.ceil(Math.max(...bPts.map(p => p.x))) + 2;
+    const bv0 = Math.floor(Math.min(...bPts.map(p => p.y))) - 2;
+    const bv1 = Math.ceil(Math.max(...bPts.map(p => p.y))) + 2;
+    const bf = ctx.getImageData(bu0, bv0, bu1 - bu0, bv1 - bv0);
+    const bd = bf.data;
+    for (let y = 0; y < bf.height; y++) {
+      const py = bv0 + y;
+      for (let x = 0; x < bf.width; x++) {
+        const px = bu0 + x;
+        const m = root.BoothHomography.applyHomography(imgToMm, { x: px, y: py });
+        if (!m || m.x < 108 || m.x > 170 || m.y < 4 || m.y > 42) continue;
+        const tx = Math.min(bTexW - 1, Math.max(0, Math.round(((m.x - 108) / 62) * (bTexW - 1))));
+        const ty = Math.min(bTexH - 1, Math.max(0, Math.round(((m.y - 4) / 38) * (bTexH - 1))));
+        const ti = (ty * bTexW + tx) * 4;
+        const fi = (y * bf.width + x) * 4;
+        bd[fi] = bData[ti];
+        bd[fi + 1] = bData[ti + 1];
+        bd[fi + 2] = bData[ti + 2];
+        bd[fi + 3] = 255;
+      }
+    }
+    ctx.putImageData(bf, bu0, bv0);
+
+    // Return ground truth measurements & sample contact so demo works in 2 clicks.
+    const demoMeasurements = [
+      {
+        id: 'm-demo-1',
+        label: 'Outer Width',
+        p1: map(108, 4),
+        p2: map(170, 4)
+      },
+      {
+        id: 'm-demo-2',
+        label: 'Hole Pitch',
+        p1: map(117, 23),
+        p2: map(161, 23)
+      }
+    ];
+    const demoContact = {
+      sampleName: 'AL6061 Flange Bracket (Demo)',
+      company: '達峰精密工業 / Apex Precision Co.',
+      name: '林志明 Kevin Lin',
+      title: 'Sales Manager',
+      phone: '+886-2-2790-5588',
+      email: 'kevin@apex-precision.example',
+      qty: 'MOQ 500 pcs',
+      dueDate: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
+      notes: 'Anodized matte silver. Confirm hole tolerance ±0.1mm before CNC tooling.'
+    };
+    return {
+      canvas,
+      width: W,
+      height: H,
+      corners: cardCorners,
+      cardW: 90,
+      cardH: 54,
+      measurements: demoMeasurements,
+      contact: demoContact
+    };
+  }
+
+  const api = { createDemoScene };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (root) root.BoothDemo = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+'use strict';
+
+// BoothCaliper UI controller — 100% local, zero upload.
+const el = id => document.getElementById(id);
+const STORAGE_LANG = 'booth-caliper.language';
+const STORAGE_DRAFT = 'booth-caliper.draft';
+const SCHEMA_VERSION = 1;
+
+const CARD_PRESETS = {
+  '90x54': [90, 54],
+  '85.6x53.98': [85.6, 53.98],
+  '88.9x50.8': [88.9, 50.8]
+};
+
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const mainCanvas = el('mainCanvas');
+const mainCtx = mainCanvas.getContext('2d');
+const cardCropCanvas = el('cardCropCanvas');
+const specPreviewCanvas = el('specPreviewCanvas');
+
+const state = {
+  stage: 'capture', // capture | measure | export
+  preset: '90x54',
+  flipped: false,
+  mode: 'corners', // corners | measure
+  viewFlat: false,
+  imgCanvas: null,
+  imgW: 0,
+  imgH: 0,
+  corners: [], // 4 points in source image pixel coords [TL, TR, BR, BL]
+  cal: null,
+  flatCache: null, // { canvas, bounds, key }
+  measurements: [], // [{ id, label, p1:{x,y}, p2:{x,y} }] in source image pixel coords
+  pendingPt: null, // first tap point in source image pixel coords
+  drag: null, // { type:'corner'|'end', index, end, px, py }
+  contact: {
+    sampleName: '',
+    company: '',
+    name: '',
+    title: '',
+    phone: '',
+    email: '',
+    qty: '',
+    dueDate: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
+    notes: ''
+  },
+  undoSnapshot: null,
+  cameraStream: null,
+  hasWork: false
+};
+
+// Expose safe update guard for site.js (checked before installed-mode reload).
+function isBoothBusy() {
+  return Boolean(state.imgCanvas && (state.measurements.length > 0 || state.contact.sampleName || state.contact.company));
+}
+
+// --- Safe storage helpers (isolated literal methods for history archival) ---
+function readStorage(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function writeStorage(key, val) {
+  try { localStorage.setItem(key, val); } catch {}
+}
+function deleteStorage(key) {
+  try { localStorage.removeItem(key); } catch {}
+}
+
+// Global defensive error boundary.
+function showErrorBanner(msg) {
+  const banner = el('errorBanner');
+  if (!banner) return;
+  el('errorMsg').textContent = msg || t('errBanner');
+  banner.hidden = false;
+}
+window.addEventListener('error', () => showErrorBanner());
+window.addEventListener('unhandledrejection', () => showErrorBanner());
+el('errorReset').onclick = () => {
+  deleteStorage(STORAGE_DRAFT);
+  el('errorBanner').hidden = true;
+  resetAllState(false);
+  setStage('capture');
+};
+
+// --- Language ---
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+if (!choice) choice = matchLanguage(readStorage(STORAGE_LANG));
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+function t(key) {
+  const code = currentLang();
+  return messages[code]?.[key] ?? messages.en[key] ?? key;
+}
+
+function translate() {
+  const code = currentLang();
+  const dict = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = dict.appTitle || 'BoothCaliper';
+  language.options[0].textContent = dict.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', dict[id]);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    if (dict[node.dataset.text] !== undefined) node.textContent = dict[node.dataset.text];
+  }
+  for (const node of document.querySelectorAll('[data-html]')) {
+    const raw = dict[node.dataset.html] || '';
+    // Render only trusted static locale markup containing <strong> tags.
+    node.replaceChildren();
+    const parts = raw.split(/(<strong>.*?<\/strong>)/g);
+    for (const part of parts) {
+      if (part.startsWith('<strong>') && part.endsWith('</strong>')) {
+        const strong = document.createElement('strong');
+        strong.textContent = part.slice(8, -9);
+        node.append(strong);
+      } else if (part) {
+        node.append(document.createTextNode(part));
+      }
+    }
+  }
+  el('cardPresetMeasure').setAttribute('aria-label', t('cardSizeLabel'));
+  updateCalUI();
+  renderMeasureList();
+  updateViewToggleLabels();
+  if (state.stage === 'export' && state.imgCanvas) renderExportPreview();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  if (choice) writeStorage(STORAGE_LANG, choice);
+  else deleteStorage(STORAGE_LANG);
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+
+// --- Toast ---
+let toastTimer = null;
+function showToast(text) {
+  const node = el('toast');
+  node.textContent = text;
+  node.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { node.hidden = true; }, 1900);
+}
+
+// --- Draft persistence (contact + card standard only; images stay in RAM for privacy/quota) ---
+function saveDraft() {
+  const payload = {
+    schemaVersion: SCHEMA_VERSION,
+    preset: state.preset,
+    flipped: state.flipped,
+    contact: state.contact
+  };
+  writeStorage(STORAGE_DRAFT, JSON.stringify(payload));
+}
+function loadDraft() {
+  const raw = readStorage(STORAGE_DRAFT);
+  if (!raw) return;
+  try {
+    const d = JSON.parse(raw);
+    if (!d || typeof d !== 'object') return;
+    if (d.preset && Object.hasOwn(CARD_PRESETS, d.preset)) state.preset = d.preset;
+    if (typeof d.flipped === 'boolean') state.flipped = d.flipped;
+    if (d.contact && typeof d.contact === 'object') {
+      for (const k of Object.keys(state.contact)) {
+        if (typeof d.contact[k] === 'string') state.contact[k] = d.contact[k].slice(0, 240);
+      }
+    }
+  } catch {
+    deleteStorage(STORAGE_DRAFT);
+  }
+}
+
+function getCardDims() {
+  const [w, h] = CARD_PRESETS[state.preset] || [90, 54];
+  return state.flipped ? { w: h, h: w } : { w, h };
+}
+function getCardLabel() {
+  const { w, h } = getCardDims();
+  return `${w}×${h} mm`;
+}
+
+// --- Stage navigation ---
+function setStage(next) {
+  if ((next === 'measure' || next === 'export') && !state.imgCanvas) return;
+  if (next !== 'capture') stopCamera();
+  state.stage = next;
+  el('stageCapture').hidden = next !== 'capture';
+  el('stageMeasure').hidden = next !== 'measure';
+  el('stageExport').hidden = next !== 'export';
+  el('tabCapture').classList.toggle('active', next === 'capture');
+  el('tabMeasure').classList.toggle('active', next === 'measure');
+  el('tabExport').classList.toggle('active', next === 'export');
+  el('tabMeasure').disabled = !state.imgCanvas;
+  el('tabExport').disabled = !state.imgCanvas;
+  if (next === 'measure') {
+    recomputeCalibration();
+    renderCanvas();
+  } else if (next === 'export') {
+    if (state.cal?.ok && !state.cal.minAreaOk) showToast(t('toastLowAcc'));
+    syncFormFromState();
+    renderExportPreview();
+  }
+}
+el('tabCapture').onclick = () => setStage('capture');
+el('tabMeasure').onclick = () => setStage('measure');
+el('tabExport').onclick = () => setStage('export');
+el('btnToExport').onclick = () => setStage('export');
+el('btnBackMeasure').onclick = () => setStage('measure');
+el('btnRetake').onclick = () => setStage('capture');
+
+// --- Help dialog & keyboard shortcuts ---
+el('help').onclick = () => dialog.showModal();
+document.addEventListener('keydown', event => {
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (event.key === '?' && !dialog.open) {
+    event.preventDefault();
+    dialog.showModal();
+  }
+});
+
+// --- Card preset sync ---
+function applyPresetChange(val) {
+  if (!Object.hasOwn(CARD_PRESETS, val)) return;
+  state.preset = val;
+  el('cardPresetCapture').value = val;
+  el('cardPresetMeasure').value = val;
+  state.flatCache = null;
+  saveDraft();
+  if (state.imgCanvas) {
+    recomputeCalibration();
+    renderCanvas();
+    if (state.stage === 'export') renderExportPreview();
+  }
+}
+function flipCard() {
+  state.flipped = !state.flipped;
+  state.flatCache = null;
+  saveDraft();
+  if (state.imgCanvas) {
+    recomputeCalibration();
+    renderCanvas();
+    if (state.stage === 'export') renderExportPreview();
+  }
+  showToast(getCardLabel());
+}
+el('cardPresetCapture').onchange = e => applyPresetChange(e.target.value);
+el('cardPresetMeasure').onchange = e => applyPresetChange(e.target.value);
+el('btnFlipCardCapture').onclick = flipCard;
+el('btnFlipCard').onclick = flipCard;
+
+// --- Camera / Upload / Demo ---
+function stopCamera() {
+  if (state.cameraStream) {
+    for (const track of state.cameraStream.getTracks()) track.stop();
+    state.cameraStream = null;
+  }
+  el('camVideo').srcObject = null;
+  el('camPreviewWrap').hidden = true;
+}
+
+el('btnOpenCam').onclick = async () => {
+  el('camError').hidden = true;
+  if (!navigator.mediaDevices?.getUserMedia) {
+    el('camError').textContent = t('camUnavailable');
+    el('camError').hidden = false;
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      audio: false
+    });
+    state.cameraStream = stream;
+    const video = el('camVideo');
+    video.srcObject = stream;
+    el('camPreviewWrap').hidden = false;
+  } catch {
+    el('camError').textContent = t('camUnavailable');
+    el('camError').hidden = false;
+  }
+};
+el('btnStopCam').onclick = stopCamera;
+el('btnSnap').onclick = () => {
+  const video = el('camVideo');
+  if (!video.videoWidth || !video.videoHeight) return;
+  const maxSide = 1600;
+  const scale = Math.min(1, maxSide / Math.max(video.videoWidth, video.videoHeight));
+  const c = document.createElement('canvas');
+  c.width = Math.round(video.videoWidth * scale);
+  c.height = Math.round(video.videoHeight * scale);
+  c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+  stopCamera();
+  loadImageCanvas(c, defaultCorners(c.width, c.height), []);
+};
+
+function defaultCorners(w, h) {
+  // Default rectangle occupying ~18% of frame on the left half.
+  const cw = w * 0.44;
+  const { w: mw, h: mh } = getCardDims();
+  const ch = Math.min(h * 0.62, cw * (mh / mw));
+  const x0 = w * 0.1;
+  const y0 = (h - ch) / 2;
+  return [
+    { x: x0, y: y0 },
+    { x: x0 + cw, y: y0 },
+    { x: x0 + cw, y: y0 + ch },
+    { x: x0, y: y0 + ch }
+  ];
+}
+
+function loadImageCanvas(canvas, corners, measurements, contactOverride) {
+  state.imgCanvas = canvas;
+  state.imgW = canvas.width;
+  state.imgH = canvas.height;
+  state.corners = corners.map(p => ({ x: p.x, y: p.y }));
+  state.measurements = measurements.map(m => ({ id: m.id, label: m.label || '', p1: { ...m.p1 }, p2: { ...m.p2 } }));
+  state.pendingPt = null;
+  state.flatCache = null;
+  state.viewFlat = false;
+  state.hasWork = true;
+  if (contactOverride) {
+    state.contact = { ...state.contact, ...contactOverride };
+    saveDraft();
+  }
+  state.mode = measurements.length ? 'measure' : 'corners';
+  syncModeUI();
+  setStage('measure');
+}
+
+el('filePhoto').onchange = e => {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onerror = () => showToast(t('errFileLoad'));
+  reader.onload = () => {
+    const img = new Image();
+    img.onerror = () => showToast(t('errFileLoad'));
+    img.onload = () => {
+      const maxSide = 1600;
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * scale));
+      c.height = Math.max(1, Math.round(img.height * scale));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      loadImageCanvas(c, defaultCorners(c.width, c.height), []);
+    };
+    img.src = String(reader.result);
+  };
+  reader.readAsDataURL(file);
+};
+
+el('btnLoadDemo').onclick = () => {
+  state.preset = '90x54';
+  state.flipped = false;
+  el('cardPresetCapture').value = '90x54';
+  el('cardPresetMeasure').value = '90x54';
+  const scene = BoothDemo.createDemoScene();
+  loadImageCanvas(scene.canvas, scene.corners, scene.measurements, scene.contact);
+  showToast(t('toastDemo'));
+};
+
+// --- Calibration & Homography ---
+function recomputeCalibration() {
+  if (!state.imgCanvas) { state.cal = null; return; }
+  const { w, h } = getCardDims();
+  state.cal = BoothHomography.calibrate(state.corners, state.imgW, state.imgH, w, h);
+  state.flatCache = null;
+  updateCalUI();
+  renderMeasureList();
+}
+
+function updateCalUI() {
+  const badge = el('calBadge');
+  const hint = el('calHint');
+  if (!state.imgCanvas) { badge.textContent = ''; hint.textContent = ''; return; }
+  if (!state.cal?.ok) {
+    badge.textContent = t('calInvalid');
+    badge.className = 'cal-badge warn';
+    hint.textContent = t('calInvalid');
+    return;
+  }
+  const pct = (state.cal.areaRatio * 100).toFixed(1);
+  if (!state.cal.minAreaOk) {
+    badge.textContent = t('calWarnSmall').replace('{pct}', pct);
+    badge.className = 'cal-badge warn';
+  } else if (state.cal.highSkew) {
+    badge.textContent = t('calWarnSkew').replace('{pct}', pct);
+    badge.className = 'cal-badge warn';
+  } else {
+    badge.textContent = t('calOk').replace('{pct}', pct);
+    badge.className = 'cal-badge';
+  }
+  hint.textContent = state.viewFlat
+    ? t('hintFlatNote')
+    : state.mode === 'corners' ? t('hintCorners') : t('hintMeasure');
+}
+
+function syncModeUI() {
+  el('modeCorners').classList.toggle('active', state.mode === 'corners');
+  el('modeMeasure').classList.toggle('active', state.mode === 'measure');
+  el('btnUndoMeasure').disabled = state.measurements.length === 0 && !state.pendingPt && !state.undoSnapshot?.measurements;
+  el('btnClearMeasures').disabled = state.measurements.length === 0 && !state.pendingPt;
+  updateCalUI();
+}
+function updateViewToggleLabels() {
+  const label = state.viewFlat ? t('viewPhoto') : t('viewFlat');
+  el('toggleView').textContent = label;
+  el('toggleView').classList.toggle('active', state.viewFlat);
+  el('specViewToggle').textContent = label;
+  el('specViewToggle').classList.toggle('active', state.viewFlat);
+}
+
+el('modeCorners').onclick = () => {
+  state.mode = 'corners';
+  state.pendingPt = null;
+  if (state.viewFlat) { state.viewFlat = false; updateViewToggleLabels(); }
+  syncModeUI();
+  renderCanvas();
+};
+el('modeMeasure').onclick = () => {
+  state.mode = 'measure';
+  syncModeUI();
+  renderCanvas();
+};
+function toggleFlatView() {
+  if (!state.cal?.ok) { showToast(t('calInvalid')); return; }
+  state.viewFlat = !state.viewFlat;
+  if (state.viewFlat && state.mode === 'corners') state.mode = 'measure';
+  syncModeUI();
+  updateViewToggleLabels();
+  renderCanvas();
+  if (state.stage === 'export') renderExportPreview();
+}
+el('toggleView').onclick = toggleFlatView;
+el('specViewToggle').onclick = toggleFlatView;
+
+el('btnResetCorners').onclick = () => {
+  if (!state.imgCanvas) return;
+  state.corners = defaultCorners(state.imgW, state.imgH);
+  state.viewFlat = false;
+  state.mode = 'corners';
+  syncModeUI();
+  updateViewToggleLabels();
+  recomputeCalibration();
+  renderCanvas();
+};
+el('btnUndoMeasure').onclick = () => {
+  if (state.pendingPt) state.pendingPt = null;
+  else if (state.measurements.length) state.measurements.pop();
+  else if (state.undoSnapshot?.measurements) {
+    state.measurements = state.undoSnapshot.measurements;
+    state.undoSnapshot = null;
+    el('btnUndoReset').hidden = true;
+    showToast(t('toastRestored'));
+  }
+  syncModeUI();
+  renderMeasureList();
+  renderCanvas();
+};
+el('btnClearMeasures').onclick = () => {
+  if (!state.measurements.length && !state.pendingPt) return;
+  state.undoSnapshot = { measurements: state.measurements.map(m => ({ ...m, p1: { ...m.p1 }, p2: { ...m.p2 } })) };
+  state.measurements = [];
+  state.pendingPt = null;
+  syncModeUI();
+  renderMeasureList();
+  renderCanvas();
+  showToast(t('toastCleared'));
+};
+
+// --- Rectified Flat Cache ---
+function ensureFlatCache() {
+  if (!state.cal?.ok || !state.imgCanvas) return null;
+  const key = state.corners.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('|') + '|' + getCardLabel();
+  if (state.flatCache?.key === key) return state.flatCache;
+  const extraMm = [];
+  for (const m of state.measurements) {
+    extraMm.push(BoothHomography.applyHomography(state.cal.imgToMm, m.p1));
+    extraMm.push(BoothHomography.applyHomography(state.cal.imgToMm, m.p2));
+  }
+  const bounds = BoothHomography.computePlaneBounds(state.cal, state.imgW, state.imgH, extraMm, 920);
+  const srcCtx = state.imgCanvas.getContext('2d');
+  const srcData = srcCtx.getImageData(0, 0, state.imgW, state.imgH).data;
+  const outPixels = BoothHomography.warpToPlane(
+    srcData, state.imgW, state.imgH, state.cal.mmToImg,
+    bounds.minX, bounds.minY, bounds.pxPerMm, bounds.outW, bounds.outH
+  );
+  const c = document.createElement('canvas');
+  c.width = bounds.outW;
+  c.height = bounds.outH;
+  c.getContext('2d').putImageData(new ImageData(outPixels, bounds.outW, bounds.outH), 0, 0);
+  state.flatCache = { key, canvas: c, bounds };
+  return state.flatCache;
+}
+
+function buildCardCropCanvas() {
+  if (!state.cal?.ok || !state.imgCanvas) return null;
+  const { w, h } = getCardDims();
+  const pxPerMm = 5;
+  const outW = Math.round(w * pxPerMm);
+  const outH = Math.round(h * pxPerMm);
+  const srcData = state.imgCanvas.getContext('2d').getImageData(0, 0, state.imgW, state.imgH).data;
+  const outPixels = BoothHomography.warpToPlane(srcData, state.imgW, state.imgH, state.cal.mmToImg, 0, 0, pxPerMm, outW, outH);
+  const c = document.createElement('canvas');
+  c.width = outW;
+  c.height = outH;
+  c.getContext('2d').putImageData(new ImageData(outPixels, outW, outH), 0, 0);
+  return c;
+}
+
+// Coordinate conversions between source image pixels <-> displayed canvas coords.
+function srcToView(pt) {
+  if (!state.viewFlat) return { x: pt.x, y: pt.y };
+  const flat = ensureFlatCache();
+  if (!flat) return { x: pt.x, y: pt.y };
+  const mm = BoothHomography.applyHomography(state.cal.imgToMm, pt);
+  if (!mm) return { x: 0, y: 0 };
+  return {
+    x: (mm.x - flat.bounds.minX) * flat.bounds.pxPerMm,
+    y: (mm.y - flat.bounds.minY) * flat.bounds.pxPerMm
+  };
+}
+function viewToSrc(pt) {
+  if (!state.viewFlat) return { x: pt.x, y: pt.y };
+  const flat = ensureFlatCache();
+  if (!flat) return { x: pt.x, y: pt.y };
+  const mm = {
+    x: flat.bounds.minX + pt.x / flat.bounds.pxPerMm,
+    y: flat.bounds.minY + pt.y / flat.bounds.pxPerMm
+  };
+  return BoothHomography.applyHomography(state.cal.mmToImg, mm) || { x: 0, y: 0 };
+}
+
+function activeBacking() {
+  if (state.viewFlat) {
+    const flat = ensureFlatCache();
+    if (flat) return flat.canvas;
+  }
+  return state.imgCanvas;
+}
+
+function drawAnnotations(ctx, backingW, backingH, interactive) {
+  const unit = Math.max(1, Math.min(backingW, backingH) / 760);
+  const CORNER_LABELS = ['TL', 'TR', 'BR', 'BL'];
+
+  // Card quad outline
+  if (state.corners.length === 4) {
+    const pts = state.corners.map(srcToView);
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    ctx.fillStyle = state.cal?.minAreaOk ? 'rgba(47,93,80,0.09)' : 'rgba(180,76,30,0.12)';
+    ctx.fill();
+    ctx.strokeStyle = state.cal?.ok && state.cal.minAreaOk ? '#2f5d50' : '#b44c1e';
+    ctx.lineWidth = (interactive ? 2.6 : 2.2) * unit;
+    ctx.setLineDash([7 * unit, 5 * unit]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (interactive && !state.viewFlat) {
+      pts.forEach((p, idx) => {
+        const active = state.drag?.type === 'corner' && state.drag.index === idx;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, (active ? 18 : 13) * unit, 0, Math.PI * 2);
+        ctx.fillStyle = active ? '#c88a2e' : (state.mode === 'corners' ? '#2f5d50' : 'rgba(47,93,80,0.75)');
+        ctx.fill();
+        ctx.lineWidth = 2.5 * unit;
+        ctx.strokeStyle = '#fffef9';
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.font = `700 ${Math.round(10 * unit)}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(CORNER_LABELS[idx], p.x, p.y);
+      });
+    }
+    ctx.restore();
+  }
+
+  // Measurement lines
+  state.measurements.forEach((m, i) => {
+    const a = srcToView(m.p1);
+    const b = srcToView(m.p2);
+    const res = BoothHomography.measureMm(state.cal, m.p1, m.p2);
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const lenPx = Math.hypot(dx, dy) || 1;
+    const nx = -dy / lenPx;
+    const ny = dx / lenPx;
+    const tick = 9 * unit;
+
+    ctx.save();
+    // White halo for contrast on dark/light tables
+    ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+    ctx.lineWidth = 5.4 * unit;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+
+    ctx.strokeStyle = '#c88a2e';
+    ctx.lineWidth = 2.6 * unit;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    // End perpendicular caliper ticks
+    ctx.beginPath();
+    ctx.moveTo(a.x - nx * tick, a.y - ny * tick); ctx.lineTo(a.x + nx * tick, a.y + ny * tick);
+    ctx.moveTo(b.x - nx * tick, b.y - ny * tick); ctx.lineTo(b.x + nx * tick, b.y + ny * tick);
+    ctx.stroke();
+
+    // Endpoint knobs
+    for (const p of [a, b]) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, (interactive ? 7 : 5) * unit, 0, Math.PI * 2);
+      ctx.fillStyle = '#fffef9';
+      ctx.fill();
+      ctx.strokeStyle = '#b44c1e';
+      ctx.lineWidth = 2.2 * unit;
+      ctx.stroke();
+    }
+
+    // Label pill at midpoint
+    const midX = (a.x + b.x) / 2;
+    const midY = (a.y + b.y) / 2;
+    const labelStr = res ? `L${i + 1}: ${res.length.toFixed(1)} mm` : `L${i + 1}`;
+    ctx.font = `700 ${Math.round(13.5 * unit)}px system-ui, sans-serif`;
+    const tw = ctx.measureText(labelStr).width + 14 * unit;
+    const th = 23 * unit;
+    const ox = midX + nx * 18 * unit;
+    const oy = midY + ny * 18 * unit;
+    ctx.fillStyle = 'rgba(34, 48, 41, 0.92)';
+    ctx.beginPath();
+    ctx.roundRect(ox - tw / 2, oy - th / 2, tw, th, 6 * unit);
+    ctx.fill();
+    ctx.fillStyle = '#fffef9';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(labelStr, ox, oy);
+    ctx.restore();
+  });
+
+  // Pending first tap point
+  if (interactive && state.pendingPt) {
+    const p = srcToView(state.pendingPt);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 10 * unit, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(200,138,46,0.35)';
+    ctx.fill();
+    ctx.strokeStyle = '#b44c1e';
+    ctx.lineWidth = 2.5 * unit;
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawLoupe(ctx, backing, viewPt, backingW, backingH) {
+  const unit = Math.max(1, Math.min(backingW, backingH) / 760);
+  const radius = 58 * unit;
+  const zoom = 3;
+  const offsetY = viewPt.y < radius * 2.5 ? radius * 1.9 : -radius * 1.9;
+  const cx = Math.max(radius + 8, Math.min(backingW - radius - 8, viewPt.x));
+  const cy = Math.max(radius + 8, Math.min(backingH - radius - 8, viewPt.y + offsetY));
+  const sampleHalf = radius / zoom;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fillStyle = '#fff';
+  ctx.fill();
+  ctx.clip();
+  ctx.drawImage(
+    backing,
+    viewPt.x - sampleHalf, viewPt.y - sampleHalf, sampleHalf * 2, sampleHalf * 2,
+    cx - radius, cy - radius, radius * 2, radius * 2
+  );
+  // Crosshair inside loupe
+  ctx.strokeStyle = '#c88a2e';
+  ctx.lineWidth = 1.6 * unit;
+  ctx.beginPath();
+  ctx.moveTo(cx - radius, cy); ctx.lineTo(cx + radius, cy);
+  ctx.moveTo(cx, cy - radius); ctx.lineTo(cx, cy + radius);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.strokeStyle = '#2f5d50';
+  ctx.lineWidth = 3.5 * unit;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function renderCanvas() {
+  const backing = activeBacking();
+  if (!backing) return;
+  mainCanvas.width = backing.width;
+  mainCanvas.height = backing.height;
+  mainCtx.drawImage(backing, 0, 0);
+  drawAnnotations(mainCtx, backing.width, backing.height, true);
+  if (state.drag && Number.isFinite(state.drag.vx) && Number.isFinite(state.drag.vy)) {
+    drawLoupe(mainCtx, backing, { x: state.drag.vx, y: state.drag.vy }, backing.width, backing.height);
+  }
+}
+
+function canvasViewPoint(ev) {
+  const rect = mainCanvas.getBoundingClientRect();
+  return {
+    x: ((ev.clientX - rect.left) / Math.max(1, rect.width)) * mainCanvas.width,
+    y: ((ev.clientY - rect.top) / Math.max(1, rect.height)) * mainCanvas.height
+  };
+}
+
+function hitRadiusView() {
+  const rect = mainCanvas.getBoundingClientRect();
+  const pxPerDisplay = mainCanvas.width / Math.max(1, rect.width);
+  return 24 * pxPerDisplay;
+}
+
+mainCanvas.addEventListener('pointerdown', ev => {
+  if (!state.imgCanvas) return;
+  ev.preventDefault();
+  mainCanvas.setPointerCapture(ev.pointerId);
+  const vp = canvasViewPoint(ev);
+  const r = hitRadiusView();
+
+  // Check card corner drag first when not in flat view.
+  if (!state.viewFlat && state.mode === 'corners') {
+    let bestIdx = -1;
+    let bestDist = r * 1.25;
+    state.corners.forEach((c, idx) => {
+      const d = Math.hypot(vp.x - c.x, vp.y - c.y);
+      if (d < bestDist) { bestDist = d; bestIdx = idx; }
+    });
+    if (bestIdx >= 0) {
+      state.drag = { type: 'corner', index: bestIdx, vx: vp.x, vy: vp.y };
+      renderCanvas();
+      return;
+    }
+  }
+
+  // Check existing measurement endpoint drag.
+  if (state.mode === 'measure') {
+    for (let i = state.measurements.length - 1; i >= 0; i--) {
+      for (const end of ['p1', 'p2']) {
+        const ep = srcToView(state.measurements[i][end]);
+        if (Math.hypot(vp.x - ep.x, vp.y - ep.y) < r) {
+          state.drag = { type: 'end', index: i, end, vx: vp.x, vy: vp.y };
+          renderCanvas();
+          return;
+        }
+      }
+    }
+    // Otherwise place point A or complete segment B.
+    const sp = viewToSrc(vp);
+    const clamped = clampSrc(sp);
+    if (!state.pendingPt) {
+      state.pendingPt = clamped;
+      syncModeUI();
+      renderCanvas();
+    } else {
+      if (Math.hypot(clamped.x - state.pendingPt.x, clamped.y - state.pendingPt.y) > 4) {
+        state.measurements.push({
+          id: 'm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          label: '',
+          p1: state.pendingPt,
+          p2: clamped
+        });
+      }
+      state.pendingPt = null;
+      syncModeUI();
+      renderMeasureList();
+      renderCanvas();
+    }
+  }
+});
+
+function clampSrc(p) {
+  return {
+    x: Math.max(0, Math.min(state.imgW, p.x)),
+    y: Math.max(0, Math.min(state.imgH, p.y))
+  };
+}
+
+mainCanvas.addEventListener('pointermove', ev => {
+  if (!state.drag) return;
+  const vp = canvasViewPoint(ev);
+  state.drag.vx = Math.max(0, Math.min(mainCanvas.width, vp.x));
+  state.drag.vy = Math.max(0, Math.min(mainCanvas.height, vp.y));
+  if (state.drag.type === 'corner') {
+    state.corners[state.drag.index] = clampSrc({ x: vp.x, y: vp.y });
+    recomputeCalibration();
+  } else if (state.drag.type === 'end') {
+    state.measurements[state.drag.index][state.drag.end] = clampSrc(viewToSrc(vp));
+    renderMeasureList();
+  }
+  renderCanvas();
+});
+
+function endDrag(ev) {
+  if (!state.drag) return;
+  if (ev.pointerId !== undefined && mainCanvas.hasPointerCapture?.(ev.pointerId)) {
+    mainCanvas.releasePointerCapture(ev.pointerId);
+  }
+  state.drag = null;
+  renderCanvas();
+}
+mainCanvas.addEventListener('pointerup', endDrag);
+mainCanvas.addEventListener('pointercancel', endDrag);
+
+// --- Measurements list UI ---
+function computedMeasurements() {
+  return state.measurements.map(m => {
+    const r = BoothHomography.measureMm(state.cal, m.p1, m.p2);
+    return {
+      id: m.id,
+      label: m.label || '',
+      length: r ? r.length : 0,
+      dx: r ? r.dx : 0,
+      dy: r ? r.dy : 0
+    };
+  });
+}
+
+function renderMeasureList() {
+  const list = el('measureList');
+  list.replaceChildren();
+  el('measureEmpty').hidden = state.measurements.length > 0;
+  const items = computedMeasurements();
+  items.forEach((m, i) => {
+    const row = document.createElement('div');
+    row.className = 'measure-item';
+
+    const tag = document.createElement('span');
+    tag.className = 'measure-id';
+    tag.textContent = `L${i + 1}`;
+
+    const meta = document.createElement('div');
+    meta.className = 'measure-meta';
+    const valRow = document.createElement('div');
+    valRow.className = 'measure-val';
+    valRow.textContent = state.cal?.ok ? `${m.length.toFixed(1)} mm` : '—';
+    const delta = document.createElement('span');
+    delta.className = 'measure-delta';
+    delta.textContent = state.cal?.ok ? `Δ${m.dx.toFixed(1)}×${m.dy.toFixed(1)}` : '';
+    valRow.append(delta);
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.maxLength = 24;
+    input.placeholder = t('labelPlaceholder');
+    input.value = m.label;
+    input.oninput = () => {
+      state.measurements[i].label = input.value;
+    };
+    meta.append(valRow, input);
+
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'measure-del';
+    del.textContent = '×';
+    del.setAttribute('aria-label', `${t('delLine')} L${i + 1}`);
+    del.onclick = () => {
+      state.measurements.splice(i, 1);
+      syncModeUI();
+      renderMeasureList();
+      renderCanvas();
+    };
+    row.append(tag, meta, del);
+    list.append(row);
+  });
+}
+
+// --- Stage 3: Contact Form & Spec Card Export ---
+const fieldMap = [
+  ['inSampleName', 'sampleName'],
+  ['inCompany', 'company'],
+  ['inName', 'name'],
+  ['inTitle', 'title'],
+  ['inPhone', 'phone'],
+  ['inEmail', 'email'],
+  ['inQty', 'qty'],
+  ['inDueDate', 'dueDate'],
+  ['inNotes', 'notes']
+];
+
+function syncFormFromState() {
+  for (const [id, key] of fieldMap) el(id).value = state.contact[key] || '';
+}
+for (const [id, key] of fieldMap) {
+  el(id).addEventListener('input', () => {
+    state.contact[key] = el(id).value;
+    saveDraft();
+    if (state.stage === 'export' && state.imgCanvas) renderExportPreview();
+  });
+}
+
+function buildAnnotatedExportCanvas() {
+  const backing = activeBacking();
+  const c = document.createElement('canvas');
+  c.width = backing.width;
+  c.height = backing.height;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(backing, 0, 0);
+  drawAnnotations(ctx, c.width, c.height, false);
+  return c;
+}
+
+function renderExportPreview() {
+  if (!state.imgCanvas) return;
+  const cardCrop = buildCardCropCanvas();
+  if (cardCrop) {
+    cardCropCanvas.width = cardCrop.width;
+    cardCropCanvas.height = cardCrop.height;
+    cardCropCanvas.getContext('2d').drawImage(cardCrop, 0, 0);
+    el('cardCropWrap').hidden = false;
+  } else {
+    el('cardCropWrap').hidden = true;
+  }
+  const annotated = buildAnnotatedExportCanvas();
+  const labels = {
+    brand: t('appTitle'),
+    specTitle: t('specTitle'),
+    lowAccStamp: t('lowAccStamp'),
+    colId: t('colId'),
+    colLabel: t('colLabel'),
+    colLen: t('colLen'),
+    noDims: t('noDims'),
+    contactHeader: t('contactHeader'),
+    fName: t('fName'),
+    fPhone: t('fPhone'),
+    fEmail: t('fEmail'),
+    fQty: t('fQty'),
+    fDue: t('fDue'),
+    fNotes: t('fNotes'),
+    footerNote: t('footerNote')
+  };
+  const spec = BoothExport.drawSpecCardCanvas({
+    annotatedCanvas: annotated,
+    cardCropCanvas: cardCrop,
+    calibration: state.cal,
+    cardLabel: getCardLabel(),
+    measurements: computedMeasurements(),
+    contact: state.contact,
+    labels,
+    timestampText: new Date().toISOString().slice(0, 16).replace('T', ' ')
+  });
+  specPreviewCanvas.width = spec.width;
+  specPreviewCanvas.height = spec.height;
+  specPreviewCanvas.getContext('2d').drawImage(spec, 0, 0);
+}
+
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  showToast(`${t('toastSaved')}: ${filename}`);
+}
+
+el('btnDownloadPng').onclick = () => {
+  if (!state.imgCanvas) return;
+  renderExportPreview();
+  const slug = BoothExport.safeSlug(state.contact.sampleName || state.contact.company);
+  specPreviewCanvas.toBlob(blob => {
+    if (blob) triggerDownload(blob, `booth-caliper-${slug}.png`);
+  }, 'image/png');
+};
+
+el('btnSharePng').onclick = () => {
+  if (!state.imgCanvas) return;
+  renderExportPreview();
+  const slug = BoothExport.safeSlug(state.contact.sampleName || state.contact.company);
+  const filename = `booth-caliper-${slug}.png`;
+  specPreviewCanvas.toBlob(async blob => {
+    if (!blob) return;
+    const file = new File([blob], filename, { type: 'image/png' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ title: state.contact.sampleName || t('appTitle'), files: [file] });
+        showToast(t('toastCopied'));
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    triggerDownload(blob, filename);
+  }, 'image/png');
+};
+
+el('btnDownloadVcf').onclick = () => {
+  const vcf = BoothExport.buildVCard(state.contact, computedMeasurements(), getCardLabel());
+  const slug = BoothExport.safeSlug(state.contact.name || state.contact.company);
+  triggerDownload(new Blob([vcf], { type: 'text/vcard;charset=utf-8' }), `booth-caliper-${slug}.vcf`);
+};
+
+el('btnDownloadIcs').onclick = () => {
+  const ics = BoothExport.buildICS(state.contact, computedMeasurements(), getCardLabel());
+  const slug = BoothExport.safeSlug(state.contact.sampleName || state.contact.company);
+  triggerDownload(new Blob([ics], { type: 'text/calendar;charset=utf-8' }), `booth-caliper-${slug}.ics`);
+};
+
+function resetAllState(keepUndo) {
+  if (keepUndo) {
+    state.undoSnapshot = {
+      measurements: state.measurements.map(m => ({ ...m, p1: { ...m.p1 }, p2: { ...m.p2 } })),
+      contact: { ...state.contact }
+    };
+    el('btnUndoReset').hidden = false;
+  } else {
+    state.undoSnapshot = null;
+    el('btnUndoReset').hidden = true;
+  }
+  state.measurements = [];
+  state.pendingPt = null;
+  state.contact = {
+    sampleName: '', company: '', name: '', title: '', phone: '', email: '', qty: '',
+    dueDate: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
+    notes: ''
+  };
+  saveDraft();
+  syncFormFromState();
+  renderMeasureList();
+  renderCanvas();
+  if (state.stage === 'export' && state.imgCanvas) renderExportPreview();
+}
+
+el('btnNewSample').onclick = () => {
+  resetAllState(true);
+  showToast(t('toastCleared'));
+};
+el('btnUndoReset').onclick = () => {
+  if (!state.undoSnapshot) return;
+  if (state.undoSnapshot.measurements) state.measurements = state.undoSnapshot.measurements;
+  if (state.undoSnapshot.contact) {
+    state.contact = state.undoSnapshot.contact;
+    saveDraft();
+    syncFormFromState();
+  }
+  state.undoSnapshot = null;
+  el('btnUndoReset').hidden = true;
+  syncModeUI();
+  renderMeasureList();
+  renderCanvas();
+  if (state.stage === 'export' && state.imgCanvas) renderExportPreview();
+  showToast(t('toastRestored'));
+};
+
+// Boot
+loadDraft();
+el('cardPresetCapture').value = state.preset;
+el('cardPresetMeasure').value = state.preset;
+translate();
+syncFormFromState();
+</script>
+</body>
+</html>
