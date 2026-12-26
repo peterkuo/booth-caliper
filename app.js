@@ -31,9 +31,11 @@ const state = {
   corners: [], // 4 points in source image pixel coords [TL, TR, BR, BL]
   cal: null,
   flatCache: null, // { canvas, bounds, key }
+  cardCropCache: null, // { canvas, key }
   measurements: [], // [{ id, label, p1:{x,y}, p2:{x,y} }] in source image pixel coords
   pendingPt: null, // first tap point in source image pixel coords
-  drag: null, // { type:'corner'|'end', index, end, px, py }
+  drag: null, // { type:'corner'|'end'|'place', index?, end?, vx, vy, sp? }
+  isDemo: false,
   contact: {
     sampleName: '',
     company: '',
@@ -144,14 +146,22 @@ language.onchange = () => {
 };
 window.addEventListener('languagechange', () => { if (!choice) translate(); });
 
-// --- Toast ---
+// --- Toast (Top Layer popover) ---
 let toastTimer = null;
 function showToast(text) {
   const node = el('toast');
   node.textContent = text;
   node.hidden = false;
+  try {
+    if (typeof node.showPopover === 'function' && !node.matches(':popover-open')) node.showPopover();
+  } catch {}
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { node.hidden = true; }, 1900);
+  toastTimer = setTimeout(() => {
+    try {
+      if (typeof node.hidePopover === 'function' && node.matches(':popover-open')) node.hidePopover();
+    } catch {}
+    node.hidden = true;
+  }, 2100);
 }
 
 // --- Draft persistence (contact + card standard only; images stay in RAM for privacy/quota) ---
@@ -223,9 +233,17 @@ el('btnRetake').onclick = () => setStage('capture');
 // --- Help dialog & keyboard shortcuts ---
 el('help').onclick = () => dialog.showModal();
 document.addEventListener('keydown', event => {
-  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.defaultPrevented) return;
   const tag = document.activeElement?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'z') {
+    if (state.stage === 'measure' && !el('btnUndoMeasure').disabled) {
+      event.preventDefault();
+      el('btnUndoMeasure').click();
+    }
+    return;
+  }
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.key === '?' && !dialog.open) {
     event.preventDefault();
     dialog.showModal();
@@ -236,10 +254,10 @@ document.addEventListener('keydown', event => {
 function applyPresetChange(val) {
   if (!Object.hasOwn(CARD_PRESETS, val)) return;
   state.preset = val;
-  el('cardPresetCapture').value = val;
   el('cardPresetMeasure').value = val;
   state.flatCache = null;
-  saveDraft();
+  state.cardCropCache = null;
+  if (!state.isDemo) saveDraft();
   if (state.imgCanvas) {
     recomputeCalibration();
     renderCanvas();
@@ -249,7 +267,8 @@ function applyPresetChange(val) {
 function flipCard() {
   state.flipped = !state.flipped;
   state.flatCache = null;
-  saveDraft();
+  state.cardCropCache = null;
+  if (!state.isDemo) saveDraft();
   if (state.imgCanvas) {
     recomputeCalibration();
     renderCanvas();
@@ -257,9 +276,7 @@ function flipCard() {
   }
   showToast(getCardLabel());
 }
-el('cardPresetCapture').onchange = e => applyPresetChange(e.target.value);
 el('cardPresetMeasure').onchange = e => applyPresetChange(e.target.value);
-el('btnFlipCardCapture').onclick = flipCard;
 el('btnFlipCard').onclick = flipCard;
 
 // --- Camera / Upload / Demo ---
@@ -322,7 +339,19 @@ function defaultCorners(w, h) {
   ];
 }
 
-function loadImageCanvas(canvas, corners, measurements, contactOverride) {
+function loadImageCanvas(canvas, corners, measurements, contactOverride, options = {}) {
+  const wasDemo = state.isDemo;
+  state.isDemo = Boolean(options.isDemo);
+  if (wasDemo && !state.isDemo) {
+    // Restore user's persisted draft when leaving demo mode for a real photo
+    state.contact = {
+      sampleName: '', company: '', name: '', title: '', phone: '', email: '', qty: '',
+      dueDate: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
+      notes: ''
+    };
+    loadDraft();
+    el('cardPresetMeasure').value = state.preset;
+  }
   state.imgCanvas = canvas;
   state.imgW = canvas.width;
   state.imgH = canvas.height;
@@ -330,11 +359,12 @@ function loadImageCanvas(canvas, corners, measurements, contactOverride) {
   state.measurements = measurements.map(m => ({ id: m.id, label: m.label || '', p1: { ...m.p1 }, p2: { ...m.p2 } }));
   state.pendingPt = null;
   state.flatCache = null;
+  state.cardCropCache = null;
   state.viewFlat = false;
   state.hasWork = true;
   if (contactOverride) {
     state.contact = { ...state.contact, ...contactOverride };
-    saveDraft();
+    if (!state.isDemo) saveDraft();
   }
   state.mode = measurements.length ? 'measure' : 'corners';
   syncModeUI();
@@ -367,10 +397,9 @@ el('filePhoto').onchange = e => {
 el('btnLoadDemo').onclick = () => {
   state.preset = '90x54';
   state.flipped = false;
-  el('cardPresetCapture').value = '90x54';
   el('cardPresetMeasure').value = '90x54';
   const scene = BoothDemo.createDemoScene();
-  loadImageCanvas(scene.canvas, scene.corners, scene.measurements, scene.contact);
+  loadImageCanvas(scene.canvas, scene.corners, scene.measurements, scene.contact, { isDemo: true });
   showToast(t('toastDemo'));
 };
 
@@ -380,6 +409,7 @@ function recomputeCalibration() {
   const { w, h } = getCardDims();
   state.cal = BoothHomography.calibrate(state.corners, state.imgW, state.imgH, w, h);
   state.flatCache = null;
+  state.cardCropCache = null;
   updateCalUI();
   renderMeasureList();
 }
@@ -413,7 +443,11 @@ function updateCalUI() {
 function syncModeUI() {
   el('modeCorners').classList.toggle('active', state.mode === 'corners');
   el('modeMeasure').classList.toggle('active', state.mode === 'measure');
-  el('btnUndoMeasure').disabled = state.measurements.length === 0 && !state.pendingPt && !state.undoSnapshot?.measurements;
+  el('btnUndoMeasure').disabled =
+    state.measurements.length === 0 &&
+    !state.pendingPt &&
+    !state.undoSnapshot?.measurements &&
+    !state.undoSnapshot?.corners;
   el('btnClearMeasures').disabled = state.measurements.length === 0 && !state.pendingPt;
   updateCalUI();
 }
@@ -451,6 +485,10 @@ el('specViewToggle').onclick = toggleFlatView;
 
 el('btnResetCorners').onclick = () => {
   if (!state.imgCanvas) return;
+  state.undoSnapshot = {
+    ...(state.undoSnapshot || {}),
+    corners: state.corners.map(p => ({ x: p.x, y: p.y }))
+  };
   state.corners = defaultCorners(state.imgW, state.imgH);
   state.viewFlat = false;
   state.mode = 'corners';
@@ -458,14 +496,32 @@ el('btnResetCorners').onclick = () => {
   updateViewToggleLabels();
   recomputeCalibration();
   renderCanvas();
+  showToast(t('toastCornersReset'));
 };
 el('btnUndoMeasure').onclick = () => {
-  if (state.pendingPt) state.pendingPt = null;
-  else if (state.measurements.length) state.measurements.pop();
-  else if (state.undoSnapshot?.measurements) {
+  if (state.pendingPt) {
+    state.pendingPt = null;
+  } else if (state.undoSnapshot?.corners && state.mode === 'corners') {
+    state.corners = state.undoSnapshot.corners;
+    delete state.undoSnapshot.corners;
+    if (!state.undoSnapshot.measurements && !state.undoSnapshot.contact) state.undoSnapshot = null;
+    recomputeCalibration();
+    showToast(t('toastRestored'));
+  } else if (state.measurements.length) {
+    state.measurements.pop();
+  } else if (state.undoSnapshot?.measurements) {
     state.measurements = state.undoSnapshot.measurements;
-    state.undoSnapshot = null;
-    el('btnUndoReset').hidden = true;
+    delete state.undoSnapshot.measurements;
+    if (!state.undoSnapshot.corners && !state.undoSnapshot.contact) {
+      state.undoSnapshot = null;
+      el('btnUndoReset').hidden = true;
+    }
+    showToast(t('toastRestored'));
+  } else if (state.undoSnapshot?.corners) {
+    state.corners = state.undoSnapshot.corners;
+    delete state.undoSnapshot.corners;
+    if (!state.undoSnapshot.measurements && !state.undoSnapshot.contact) state.undoSnapshot = null;
+    recomputeCalibration();
     showToast(t('toastRestored'));
   }
   syncModeUI();
@@ -510,6 +566,8 @@ function ensureFlatCache() {
 
 function buildCardCropCanvas() {
   if (!state.cal?.ok || !state.imgCanvas) return null;
+  const key = state.corners.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('|') + '|' + getCardLabel();
+  if (state.cardCropCache?.key === key) return state.cardCropCache.canvas;
   const { w, h } = getCardDims();
   const pxPerMm = 5;
   const outW = Math.round(w * pxPerMm);
@@ -520,6 +578,7 @@ function buildCardCropCanvas() {
   c.width = outW;
   c.height = outH;
   c.getContext('2d').putImageData(new ImageData(outPixels, outW, outH), 0, 0);
+  state.cardCropCache = { key, canvas: c };
   return c;
 }
 
@@ -653,7 +712,7 @@ function drawAnnotations(ctx, backingW, backingH, interactive) {
     ctx.restore();
   });
 
-  // Pending first tap point
+  // Pending first tap point & live touch-down placement preview
   if (interactive && state.pendingPt) {
     const p = srcToView(state.pendingPt);
     ctx.save();
@@ -663,6 +722,46 @@ function drawAnnotations(ctx, backingW, backingH, interactive) {
     ctx.fill();
     ctx.strokeStyle = '#b44c1e';
     ctx.lineWidth = 2.5 * unit;
+    ctx.stroke();
+    ctx.restore();
+  }
+  if (interactive && state.drag?.type === 'place' && state.drag.sp) {
+    const cur = { x: state.drag.vx, y: state.drag.vy };
+    ctx.save();
+    if (state.pendingPt) {
+      const a = srcToView(state.pendingPt);
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = 4.6 * unit;
+      ctx.setLineDash([6 * unit, 4 * unit]);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(cur.x, cur.y); ctx.stroke();
+      ctx.strokeStyle = '#c88a2e';
+      ctx.lineWidth = 2.4 * unit;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(cur.x, cur.y); ctx.stroke();
+      ctx.setLineDash([]);
+      const liveRes = BoothHomography.measureMm(state.cal, state.pendingPt, state.drag.sp);
+      if (liveRes && liveRes.length > 0.1) {
+        const txt = `${liveRes.length.toFixed(1)} mm`;
+        ctx.font = `700 ${Math.round(13 * unit)}px system-ui, sans-serif`;
+        const tw = ctx.measureText(txt).width + 14 * unit;
+        const th = 22 * unit;
+        const mx = (a.x + cur.x) / 2;
+        const my = (a.y + cur.y) / 2 - 18 * unit;
+        ctx.fillStyle = 'rgba(47, 93, 80, 0.94)';
+        ctx.beginPath();
+        ctx.roundRect(mx - tw / 2, my - th / 2, tw, th, 6 * unit);
+        ctx.fill();
+        ctx.fillStyle = '#fffef9';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(txt, mx, my);
+      }
+    }
+    ctx.beginPath();
+    ctx.arc(cur.x, cur.y, 8 * unit, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(200,138,46,0.45)';
+    ctx.fill();
+    ctx.strokeStyle = '#b44c1e';
+    ctx.lineWidth = 2.4 * unit;
     ctx.stroke();
     ctx.restore();
   }
@@ -766,27 +865,10 @@ mainCanvas.addEventListener('pointerdown', ev => {
         }
       }
     }
-    // Otherwise place point A or complete segment B.
-    const sp = viewToSrc(vp);
-    const clamped = clampSrc(sp);
-    if (!state.pendingPt) {
-      state.pendingPt = clamped;
-      syncModeUI();
-      renderCanvas();
-    } else {
-      if (Math.hypot(clamped.x - state.pendingPt.x, clamped.y - state.pendingPt.y) > 4) {
-        state.measurements.push({
-          id: 'm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-          label: '',
-          p1: state.pendingPt,
-          p2: clamped
-        });
-      }
-      state.pendingPt = null;
-      syncModeUI();
-      renderMeasureList();
-      renderCanvas();
-    }
+    // Touch-down preview with live 3× loupe; commit point on pointerup.
+    const clamped = clampSrc(viewToSrc(vp));
+    state.drag = { type: 'place', vx: vp.x, vy: vp.y, sp: clamped };
+    renderCanvas();
   }
 });
 
@@ -808,20 +890,41 @@ mainCanvas.addEventListener('pointermove', ev => {
   } else if (state.drag.type === 'end') {
     state.measurements[state.drag.index][state.drag.end] = clampSrc(viewToSrc(vp));
     renderMeasureList();
+  } else if (state.drag.type === 'place') {
+    state.drag.sp = clampSrc(viewToSrc({ x: state.drag.vx, y: state.drag.vy }));
   }
   renderCanvas();
 });
 
-function endDrag(ev) {
+function endDrag(ev, commit) {
   if (!state.drag) return;
+  const drag = state.drag;
   if (ev.pointerId !== undefined && mainCanvas.hasPointerCapture?.(ev.pointerId)) {
     mainCanvas.releasePointerCapture(ev.pointerId);
   }
   state.drag = null;
+  if (commit && drag.type === 'place' && drag.sp) {
+    const clamped = drag.sp;
+    if (!state.pendingPt) {
+      state.pendingPt = clamped;
+    } else {
+      if (Math.hypot(clamped.x - state.pendingPt.x, clamped.y - state.pendingPt.y) > 4) {
+        state.measurements.push({
+          id: 'm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          label: '',
+          p1: state.pendingPt,
+          p2: clamped
+        });
+      }
+      state.pendingPt = null;
+      renderMeasureList();
+    }
+    syncModeUI();
+  }
   renderCanvas();
 }
-mainCanvas.addEventListener('pointerup', endDrag);
-mainCanvas.addEventListener('pointercancel', endDrag);
+mainCanvas.addEventListener('pointerup', ev => endDrag(ev, true));
+mainCanvas.addEventListener('pointercancel', ev => endDrag(ev, false));
 
 // --- Measurements list UI ---
 function computedMeasurements() {
@@ -876,10 +979,15 @@ function renderMeasureList() {
     del.textContent = '×';
     del.setAttribute('aria-label', `${t('delLine')} L${i + 1}`);
     del.onclick = () => {
+      state.undoSnapshot = {
+        ...(state.undoSnapshot || {}),
+        measurements: state.measurements.map(item => ({ ...item, p1: { ...item.p1 }, p2: { ...item.p2 } }))
+      };
       state.measurements.splice(i, 1);
       syncModeUI();
       renderMeasureList();
       renderCanvas();
+      showToast(t('toastCleared'));
     };
     row.append(tag, meta, del);
     list.append(row);
@@ -899,14 +1007,22 @@ const fieldMap = [
   ['inNotes', 'notes']
 ];
 
+let exportPreviewTimer = null;
+function scheduleExportPreview() {
+  clearTimeout(exportPreviewTimer);
+  exportPreviewTimer = setTimeout(() => {
+    if (state.stage === 'export' && state.imgCanvas) renderExportPreview();
+  }, 120);
+}
+
 function syncFormFromState() {
   for (const [id, key] of fieldMap) el(id).value = state.contact[key] || '';
 }
 for (const [id, key] of fieldMap) {
   el(id).addEventListener('input', () => {
     state.contact[key] = el(id).value;
-    saveDraft();
-    if (state.stage === 'export' && state.imgCanvas) renderExportPreview();
+    if (!state.isDemo) saveDraft();
+    if (state.stage === 'export' && state.imgCanvas) scheduleExportPreview();
   });
 }
 
@@ -985,6 +1101,48 @@ el('btnDownloadPng').onclick = () => {
     if (blob) triggerDownload(blob, `booth-caliper-${slug}.png`);
   }, 'image/png');
 };
+
+el('btnCopySummary').onclick = async () => {
+  const labels = {
+    specTitle: t('specTitle'),
+    contactHeader: t('contactHeader'),
+    fPhone: t('fPhone'),
+    fEmail: t('fEmail'),
+    fQty: t('fQty'),
+    fDue: t('fDue'),
+    fNotes: t('fNotes')
+  };
+  const summary = BoothExport.buildPlainSummary(state.contact, computedMeasurements(), getCardLabel(), labels);
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(summary);
+      showToast(t('toastSummaryCopied'));
+      return;
+    }
+  } catch {}
+  const ta = document.createElement('textarea');
+  ta.value = summary;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.append(ta);
+  ta.select();
+  try { document.execCommand('copy'); } catch {}
+  ta.remove();
+  showToast(t('toastSummaryCopied'));
+};
+
+function updateShareButton() {
+  let supported = false;
+  try {
+    if (typeof navigator.canShare === 'function' && typeof File === 'function') {
+      supported = navigator.canShare({ files: [new File([''], 's.png', { type: 'image/png' })] });
+    }
+  } catch {
+    supported = false;
+  }
+  el('btnSharePng').hidden = !supported;
+}
 
 el('btnSharePng').onclick = () => {
   if (!state.imgCanvas) return;
@@ -1067,7 +1225,7 @@ el('btnUndoReset').onclick = () => {
 
 // Boot
 loadDraft();
-el('cardPresetCapture').value = state.preset;
 el('cardPresetMeasure').value = state.preset;
+updateShareButton();
 translate();
 syncFormFromState();

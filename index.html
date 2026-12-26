@@ -82,21 +82,11 @@
 
         <p id="camError" class="inline-warn" role="status" hidden></p>
 
-        <div class="preset-row">
-          <label for="cardPresetCapture" data-text="cardSizeLabel">Card standard</label>
-          <select id="cardPresetCapture">
-            <option value="90x54" data-text="presetTW">90×54 mm (TW/Asia)</option>
-            <option value="85.6x53.98" data-text="presetISO">85.6×54 mm (ISO/ID)</option>
-            <option value="88.9x50.8" data-text="presetUS">88.9×50.8 mm (US)</option>
-          </select>
-          <button id="btnFlipCardCapture" type="button" class="btn-ghost" data-text="flipCard">Rotate 90°</button>
-        </div>
-
         <div class="cta-row">
-          <button id="btnLoadDemo" type="button" class="btn-primary" data-text="btnDemo">Try interactive demo</button>
-          <label for="filePhoto" class="btn-action" data-text="btnUpload">Take / choose photo</label>
-          <input id="filePhoto" type="file" accept="image/*" capture="environment" class="sr-only">
+          <label for="filePhoto" class="btn-primary btn-action" data-text="btnUpload">Take / choose photo</label>
+          <input id="filePhoto" type="file" accept="image/*" class="sr-only">
           <button id="btnOpenCam" type="button" class="btn-secondary" data-text="btnCamera">Open camera</button>
+          <button id="btnLoadDemo" type="button" class="btn-ghost" data-text="btnDemo">Try interactive demo</button>
         </div>
 
         <p class="privacy-line" data-text="privacyBadge">100% local · Zero upload</p>
@@ -133,9 +123,12 @@
             </div>
 
             <div class="action-pair">
-              <button id="btnResetCorners" type="button" class="btn-ghost" data-text="resetCorners">Reset corners</button>
               <button id="btnUndoMeasure" type="button" class="btn-ghost" data-text="undoLine" disabled>Undo</button>
               <button id="btnClearMeasures" type="button" class="btn-ghost" data-text="clearLines" disabled>Clear lines</button>
+            </div>
+
+            <div class="corner-reset-row">
+              <button id="btnResetCorners" type="button" class="btn-ghost btn-subtle" data-text="resetCorners">Reset corners</button>
             </div>
 
             <p class="coplanar-warn" data-text="coplanarNote">Coplanar surfaces only — tall 3D objects above the card plane shift scale.</p>
@@ -179,33 +172,40 @@
               <input id="inName" type="text" maxlength="60" autocomplete="name">
             </label>
             <label class="field">
-              <span data-text="jobTitle">Title</span>
-              <input id="inTitle" type="text" maxlength="60" autocomplete="organization-title">
-            </label>
-            <label class="field">
               <span data-text="phone">Phone</span>
               <input id="inPhone" type="tel" maxlength="40" autocomplete="tel">
             </label>
-            <label class="field field-wide">
+            <label class="field">
               <span data-text="email">Email</span>
               <input id="inEmail" type="email" maxlength="80" autocomplete="email">
             </label>
-            <label class="field">
-              <span data-text="qty">Qty / MOQ</span>
-              <input id="inQty" type="text" maxlength="40" autocomplete="off">
-            </label>
-            <label class="field">
-              <span data-text="dueDate">Follow-up / delivery date</span>
-              <input id="inDueDate" type="date">
-            </label>
-            <label class="field field-wide">
-              <span data-text="notes">Specs &amp; notes</span>
-              <textarea id="inNotes" rows="2" maxlength="240"></textarea>
-            </label>
           </div>
+
+          <details id="moreFields" class="more-fields">
+            <summary data-text="moreFields">More quote &amp; delivery details</summary>
+            <div class="form-grid">
+              <label class="field">
+                <span data-text="jobTitle">Title</span>
+                <input id="inTitle" type="text" maxlength="60" autocomplete="organization-title">
+              </label>
+              <label class="field">
+                <span data-text="qty">Qty / MOQ</span>
+                <input id="inQty" type="text" maxlength="40" autocomplete="off">
+              </label>
+              <label class="field field-wide">
+                <span data-text="dueDate">Follow-up / delivery date</span>
+                <input id="inDueDate" type="date">
+              </label>
+              <label class="field field-wide">
+                <span data-text="notes">Specs &amp; notes</span>
+                <textarea id="inNotes" rows="2" maxlength="240"></textarea>
+              </label>
+            </div>
+          </details>
 
           <div class="export-actions">
             <button id="btnDownloadPng" type="button" class="btn-primary" data-text="dlPng">Spec Card PNG</button>
+            <button id="btnCopySummary" type="button" class="btn-secondary" data-text="copySummary">Copy text summary</button>
             <button id="btnSharePng" type="button" class="btn-secondary" data-text="sharePng">Share</button>
             <button id="btnDownloadVcf" type="button" class="btn-secondary" data-text="dlVcf">vCard (.vcf)</button>
             <button id="btnDownloadIcs" type="button" class="btn-secondary" data-text="dlIcs">Delivery .ics</button>
@@ -229,7 +229,7 @@
       </div>
     </section>
 
-    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <div id="toast" class="toast" role="status" aria-live="polite" popover="manual" hidden></div>
   </main>
 
   <dialog aria-labelledby="guide">

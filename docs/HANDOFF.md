@@ -40,19 +40,23 @@ node tools/preview.mjs
 ## GitHub 儲存庫、分支、Pages 來源、正式網址
 - 儲存庫：`https://github.com/peterkuo/booth-caliper`（公開、`main` 根目錄）
 - Pages 正式網址：`https://peterkuo.github.io/booth-caliper/`
-- 版本：`v001 · Beta`
+- 版本：`v003`
 
 ## 如何查核線上版本與本機待發布內容
-- 線上 `version.js` 應回傳 `const RELEASE = 'v001';`，頁首顯示 `v001 · Beta by TaiOne`。
+- 線上 `version.js` 應回傳 `const RELEASE = 'v003';`，頁首顯示 `v003 by TaiOne`。
 
 ## 統計、搜尋驗證及索引狀態
 - GoatCounter：`https://taione.goatcounter.com/count?p=/booth-caliper/&t=booth-caliper`（僅於正式站連線頂層視窗送出一次瀏覽，排除本機/離線/私人參數）。
 - Search Console：待使用者有需求再個別驗證。
 
 ## 已測項目與結果、實機待測項目
-- 單元測試（`node --test tools/verify.mjs`）：22/22 PASS（含 18 語系、離線單檔、SW 快取隔離、GoatCounter、無重複 ID、無孤兒控件、DLT Homography 誤差 < 0.01 mm、`<5%` 警示、凸四邊形檢查、vCard 3.0 / RFC 5545 `.ics`）。
-- 無頭 Edge CDP E2E 驗收：桌面 `1280×800` 與手機 `390×844` 全流程零水平溢位、0 `console.error`/pageerror/失敗請求；實測示範模式（`11.1%` 綠燈、62.0 mm / 44.0 mm）、Flat 正視拉平、新增 L3、PNG/VCF/ICS 匯出、清空與復原、Help `?` 彈窗、`localStorage` 重整還原及 `file://` 離線單檔載入均通過。
-- **實機待測**：iPhone/Android Safari/Chrome 實機後鏡頭拍照、高解析度 12MP 圖檔效能、手指觸控 3× 偏移放大鏡手感、`navigator.share` 原生分享規格卡 PNG、行事曆 App 匯入 `.ics` 與聯絡人匯入 `.vcf`、主畫面安裝與離線重開。
+- **v003 修繕摘要（2026-12-26，依 `docs/REVIEW.md`）**：
+  1. **Step 1 首屏歸位與選照解鎖**：移除 `#filePhoto` 的 `capture="environment"` 鎖定，手機可自由選擇拍照或相簿照片；將「拍照／選擇照片」升格為唯一 `.btn-primary` 主按鈕，`#btnLoadDemo` 改為 `.btn-ghost` 且不覆寫 `localStorage` 草稿；移除 Step 1 重複名片規格列並精簡 `.guide-frame` 高度讓首屏零捲動可用。
+  2. **Step 2 點測同步開放大鏡與防誤觸**：實作「按住預覽 3× 偏移放大鏡＋即時距離預覽線、放手落點」手勢；`#btnResetCorners` 移離 Undo 區並納入 `undoSnapshot` 復原（連同單條刪除與 `Ctrl+Z` 快捷鍵）；手機版 `.tool-bar` 下移至畫布下方拇指熱區、固定 `#calBadge` 防折行抖動、補齊 44px 熱區與 `R098` Top Layer `popover="manual"` Toast。
+  3. **Step 3 效能與匯出升級**：為 `buildCardCropCanvas()` 加上快取鍵與 120ms 預覽 debounce 消除打字卡頓；折疊職稱／MOQ／交期／備註至 `<details>`；`export.js` 改用自動換行取代 `.slice(0, 38)` 截斷，並新增「複製文字報價摘要」按鈕與桌面端自動隱藏不支援的 `#btnSharePng`。
+- 單元測試（`node --test tools/verify.mjs`）：23/23 PASS（含 `buildPlainSummary` 與無 `capture` 鎖定回歸測試、離線單檔 `offline.html` 一致性）。
+- 共用庫檢查：`stability-lint booth-caliper` 0 error / 0 warn；`stability-smoke booth-caliper` 5/5 gates PASS。
+- **實機待測**：iPhone/Android Safari/Chrome 實機後鏡頭拍照與相簿選照、高解析度 12MP 圖檔效能、手指觸控「按住預覽 3× 放大鏡＋放手落點」手感、`navigator.share` 原生分享規格卡 PNG、行事曆 App 匯入 `.ics` 與聯絡人匯入 `.vcf`。
 
 ## 已知限制與下一步
 - 僅支援與名片**共面**之量測，高出桌面的 3D 結構會有視差誤差。

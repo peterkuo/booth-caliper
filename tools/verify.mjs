@@ -373,7 +373,7 @@ test('DLT homography calibration, >=5% area gate, and millimeter measurement acc
   assert.equal(H.calibrate(bowtie, 1280, 900, 90, 54).ok, false);
 });
 
-test('vCard 3.0 and RFC 5545 iCalendar exporters format cleanly', () => {
+test('vCard 3.0, RFC 5545 iCalendar, and plain text quote summary format cleanly', () => {
   const E = createRequire(import.meta.url)('../export.js');
   const contact = {
     sampleName: 'AL6061, Rev B',
@@ -399,6 +399,17 @@ test('vCard 3.0 and RFC 5545 iCalendar exporters format cleanly', () => {
   assert.ok(ics.includes('DTSTART;VALUE=DATE:20261230'));
   assert.ok(ics.includes('TRIGGER:-P1D'));
   assert.ok(ics.endsWith('END:VCALENDAR\r\n'));
+
+  const summary = E.buildPlainSummary(contact, dims, '90×54 mm');
+  assert.ok(summary.includes('[AL6061, Rev B]'));
+  assert.ok(summary.includes('L1 (Width): 62.0 mm'));
+  assert.ok(summary.includes('Apex Precision Co.'));
+});
+
+test('photo input allows gallery selection without capture lock', () => {
+  const html = read('index.html');
+  assert.match(html, /<input id="filePhoto"[^>]*accept="image\/\*"/);
+  assert.doesNotMatch(html, /<input id="filePhoto"[^>]*\bcapture=/);
 });
 
 test('no duplicate HTML element ids', () => {

@@ -170,6 +170,48 @@
     ctx.closePath();
   }
 
+  function wrapTextLines(ctx, text, maxWidth, maxLines = 4) {
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return [];
+    const lines = [];
+    let cur = '';
+    for (const ch of clean) {
+      const next = cur + ch;
+      if (ctx.measureText(next).width > maxWidth && cur) {
+        lines.push(cur.trimEnd());
+        if (lines.length >= maxLines) {
+          lines[maxLines - 1] = lines[maxLines - 1].slice(0, -1) + '…';
+          return lines;
+        }
+        cur = ch === ' ' ? '' : ch;
+      } else {
+        cur = next;
+      }
+    }
+    if (cur.trim()) lines.push(cur.trimEnd());
+    return lines;
+  }
+
+  function buildPlainSummary(contact, measurements, cardSpec, labels = {}) {
+    const title = String(contact.sampleName || '').trim() || labels.specTitle || 'Sample Quote';
+    const lines = [`[${title}]`];
+    if (measurements.length) {
+      lines.push(`Ref: ${cardSpec}`);
+      measurements.forEach((m, i) => {
+        const lbl = m.label ? ` (${m.label})` : '';
+        lines.push(`- L${i + 1}${lbl}: ${m.length.toFixed(1)} mm (Δ${m.dx.toFixed(1)}×${m.dy.toFixed(1)})`);
+      });
+    }
+    const who = [contact.company, contact.name, contact.title].map(s => String(s || '').trim()).filter(Boolean).join(' · ');
+    if (who) lines.push(`${labels.contactHeader || 'Contact'}: ${who}`);
+    if (contact.phone?.trim()) lines.push(`${labels.fPhone || 'Tel'}: ${contact.phone.trim()}`);
+    if (contact.email?.trim()) lines.push(`${labels.fEmail || 'Email'}: ${contact.email.trim()}`);
+    if (contact.qty?.trim()) lines.push(`${labels.fQty || 'MOQ'}: ${contact.qty.trim()}`);
+    if (contact.dueDate?.trim()) lines.push(`${labels.fDue || 'Target'}: ${contact.dueDate.trim()}`);
+    if (contact.notes?.trim()) lines.push(`${labels.fNotes || 'Note'}: ${contact.notes.trim()}`);
+    return lines.join('\n');
+  }
+
   function drawSpecCardCanvas(opts) {
     const {
       annotatedCanvas,
@@ -194,7 +236,31 @@
     const rowH = 38;
     const tableRows = Math.max(1, measurements.length);
     const tableH = 44 + tableRows * rowH;
-    const infoH = 220;
+
+    // Pre-measure wrapped right-column lines so long notes never silently truncate
+    const leftW = Math.round(contentW * 0.56);
+    const rightX = pad + leftW + 24;
+    const rightW = contentW - leftW - 24;
+    const textMaxW = cardCropCanvas ? rightW - 156 : rightW - 32;
+    const probeCanvas = document.createElement('canvas');
+    const probeCtx = probeCanvas.getContext('2d');
+    probeCtx.font = '400 15px system-ui, -apple-system, sans-serif';
+    const fields = [
+      [labels.fName, [contact.name, contact.title].filter(Boolean).join(' · '), 2],
+      [labels.fPhone, contact.phone, 1],
+      [labels.fEmail, contact.email, 2],
+      [labels.fQty, contact.qty, 1],
+      [labels.fDue, contact.dueDate, 1],
+      [labels.fNotes, contact.notes, 5]
+    ].filter(([, v]) => String(v || '').trim());
+    const wrappedFieldLines = [];
+    for (const [k, v, maxL] of fields) {
+      const fullLine = `${k}: ${String(v).replace(/\s+/g, ' ')}`;
+      wrappedFieldLines.push(...wrapTextLines(probeCtx, fullLine, textMaxW, maxL));
+    }
+    const lineH = 22;
+    const infoH = Math.max(220, 62 + wrappedFieldLines.length * lineH + 16);
+
     const headerH = 112;
     const footerH = 64;
     const H = headerH + drawH + 28 + Math.max(tableH, infoH) + 28 + footerH;
@@ -280,9 +346,6 @@
 
     // Two-column bottom section: Left measurements table, Right contact + mini card
     const botY = imgBoxY + drawH + 24;
-    const leftW = Math.round(contentW * 0.56);
-    const rightX = pad + leftW + 24;
-    const rightW = contentW - leftW - 24;
 
     // Measurements Table
     ctx.fillStyle = '#2f5d50';
@@ -335,27 +398,17 @@
     ctx.stroke();
 
     let cy = botY + 20;
-    const textMaxW = cardCropCanvas ? rightW - 156 : rightW - 32;
     ctx.textBaseline = 'top';
     ctx.fillStyle = '#2c382f';
     ctx.font = '700 19px system-ui, -apple-system, sans-serif';
-    ctx.fillText((contact.company || labels.contactHeader).slice(0, 24), rightX + 16, cy, textMaxW);
+    ctx.fillText((contact.company || labels.contactHeader).slice(0, 28), rightX + 16, cy, textMaxW);
     cy += 28;
-    const fields = [
-      [labels.fName, [contact.name, contact.title].filter(Boolean).join(' · ')],
-      [labels.fPhone, contact.phone],
-      [labels.fEmail, contact.email],
-      [labels.fQty, contact.qty],
-      [labels.fDue, contact.dueDate],
-      [labels.fNotes, contact.notes]
-    ].filter(([, v]) => String(v || '').trim());
     ctx.font = '400 15px system-ui, -apple-system, sans-serif';
-    for (const [k, v] of fields) {
-      if (cy > botY + cardBoxH - 22) break;
-      ctx.fillStyle = '#626c63';
-      const line = `${k}: ${String(v).replace(/\s+/g, ' ')}`;
-      ctx.fillText(line.slice(0, 38), rightX + 16, cy, textMaxW);
-      cy += 24;
+    ctx.fillStyle = '#626c63';
+    for (const line of wrappedFieldLines) {
+      if (cy > botY + cardBoxH - 18) break;
+      ctx.fillText(line, rightX + 16, cy, textMaxW);
+      cy += lineH;
     }
 
     if (cardCropCanvas) {
@@ -393,6 +446,7 @@
     safeSlug,
     buildVCard,
     buildICS,
+    buildPlainSummary,
     drawSpecCardCanvas
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

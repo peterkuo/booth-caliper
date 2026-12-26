@@ -160,6 +160,11 @@ button:active:not(:disabled), .btn-action:active { filter: brightness(0.92); }
   color: var(--accent);
   font-weight: 600;
 }
+.btn-primary.btn-action {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
 .btn-ghost {
   background: transparent;
   border-color: var(--line);
@@ -167,13 +172,18 @@ button:active:not(:disabled), .btn-action:active { filter: brightness(0.92); }
   font-size: 0.9rem;
   padding: 6px 10px;
 }
+.btn-subtle {
+  color: var(--muted);
+  border-style: dashed;
+  font-size: 0.84rem;
+}
 .btn-chip {
   background: var(--surface-alt);
   border-color: #cbc8b8;
   font-size: 0.86rem;
   font-weight: 600;
   padding: 6px 11px;
-  min-height: 40px;
+  min-height: 44px;
   white-space: nowrap;
 }
 .btn-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
@@ -212,25 +222,25 @@ button:active:not(:disabled), .btn-action:active { filter: brightness(0.92); }
 /* Stage 1: Capture */
 .hero-card {
   display: grid;
-  gap: 14px;
+  gap: 12px;
   max-width: 780px;
   margin: 0 auto;
 }
-.hero-copy h1 { margin: 0 0 6px; font-size: clamp(1.25rem, 2.8vw, 1.65rem); line-height: 1.25; }
+.hero-copy h1 { margin: 0 0 6px; font-size: clamp(1.2rem, 2.8vw, 1.6rem); line-height: 1.25; }
 .muted { color: var(--muted); margin: 0; }
 .small-text { font-size: 0.86rem; }
 
 .guide-frame {
   position: relative;
-  min-height: clamp(170px, 28vh, 250px);
+  min-height: clamp(112px, 18vh, 168px);
   border-radius: 14px;
   background: linear-gradient(135deg, #cbc2ad, #b2a790);
   border: 2px dashed rgba(47, 93, 80, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(14px, 4vw, 36px);
-  padding: 20px;
+  gap: clamp(14px, 4vw, 32px);
+  padding: 14px 16px 32px;
   overflow: hidden;
 }
 .guide-card {
@@ -336,7 +346,7 @@ button:active:not(:disabled), .btn-action:active { filter: brightness(0.92); }
   border-radius: var(--radius); padding: 3px; gap: 3px;
 }
 .seg-btn {
-  min-height: 38px; border: 0; border-radius: 9px; background: transparent;
+  min-height: 44px; border: 0; border-radius: 9px; background: transparent;
   font-size: 0.88rem; font-weight: 600; padding: 6px 12px; color: var(--muted);
   white-space: nowrap;
 }
@@ -344,7 +354,10 @@ button:active:not(:disabled), .btn-action:active { filter: brightness(0.92); }
 
 .cal-badge {
   margin-inline-start: auto;
-  padding: 5px 11px; border-radius: 99px; font-size: 0.82rem; font-weight: 700;
+  min-width: 11.5rem;
+  text-align: center;
+  flex-shrink: 0;
+  padding: 6px 11px; border-radius: 99px; font-size: 0.82rem; font-weight: 700;
   font-variant-numeric: tabular-nums;
   background: var(--ok-bg); color: var(--ok); border: 1px solid #8ebca8;
   white-space: nowrap;
@@ -378,7 +391,9 @@ button:active:not(:disabled), .btn-action:active { filter: brightness(0.92); }
 .preset-compact { display: flex; gap: 8px; align-items: center; }
 .preset-compact select { flex: 1; min-width: 0; font-size: 0.9rem; }
 .action-pair { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.action-pair button { flex: 1 1 auto; min-height: 40px; font-size: 0.84rem; }
+.action-pair button { flex: 1 1 auto; min-height: 44px; font-size: 0.86rem; }
+.corner-reset-row { margin-top: 8px; display: flex; justify-content: flex-end; }
+.corner-reset-row button { min-height: 44px; }
 .coplanar-warn {
   margin: 10px 0 8px; padding: 8px 10px; border-radius: 8px;
   background: #f5f2e4; border: 1px solid #dfd8b8; color: #5c5126; font-size: 0.8rem;
@@ -407,7 +422,7 @@ button:active:not(:disabled), .btn-action:active { filter: brightness(0.92); }
   border: 1px solid var(--line); border-radius: 7px; background: var(--surface);
 }
 .measure-del {
-  min-width: 38px; min-height: 38px; padding: 0; border-radius: 8px;
+  min-width: 44px; min-height: 44px; padding: 0; border-radius: 8px;
   font-size: 1rem; color: var(--warn); background: transparent; border-color: transparent;
 }
 .measure-del:hover { background: var(--warn-bg); }
@@ -447,12 +462,39 @@ button:active:not(:disabled), .btn-action:active { filter: brightness(0.92); }
 }
 .field textarea { resize: vertical; }
 
+.more-fields {
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 0 10px;
+}
+.more-fields summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+  list-style: none;
+}
+.more-fields summary::-webkit-details-marker { display: none; }
+.more-fields summary::before {
+  content: '＋';
+  margin-inline-end: 6px;
+  font-weight: 700;
+}
+.more-fields[open] summary::before { content: '－'; }
+.more-fields[open] { padding-bottom: 10px; }
+
 .export-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin-top: 12px;
 }
+.export-actions [hidden] { display: none; }
 .reset-row {
   display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px;
 }
@@ -463,12 +505,13 @@ button:active:not(:disabled), .btn-action:active { filter: brightness(0.92); }
 }
 #specPreviewCanvas { width: 100%; height: auto; display: block; }
 
-/* Toast */
+/* Toast (Top Layer popover) */
 .toast {
   position: fixed;
-  left: 50%;
-  bottom: max(18px, env(safe-area-inset-bottom, 0px));
+  inset: auto auto max(18px, env(safe-area-inset-bottom, 0px)) 50%;
   transform: translateX(-50%);
+  margin: 0;
+  border: 0;
   background: #223029;
   color: #fff;
   padding: 9px 16px;
@@ -526,6 +569,11 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
 /* Responsive */
 @media (max-width: 900px) {
   .workspace-grid, .export-grid { grid-template-columns: 1fr; }
+  .canvas-pane { display: flex; flex-direction: column; }
+  .canvas-wrap { order: 1; }
+  .canvas-hint { order: 2; }
+  .tool-bar { order: 3; }
+  .cal-badge { margin-inline-start: 0; width: 100%; }
   #mainCanvas { max-height: 54vh; }
 }
 @media (max-width: 520px) {
@@ -603,21 +651,11 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
 
         <p id="camError" class="inline-warn" role="status" hidden></p>
 
-        <div class="preset-row">
-          <label for="cardPresetCapture" data-text="cardSizeLabel">Card standard</label>
-          <select id="cardPresetCapture">
-            <option value="90x54" data-text="presetTW">90×54 mm (TW/Asia)</option>
-            <option value="85.6x53.98" data-text="presetISO">85.6×54 mm (ISO/ID)</option>
-            <option value="88.9x50.8" data-text="presetUS">88.9×50.8 mm (US)</option>
-          </select>
-          <button id="btnFlipCardCapture" type="button" class="btn-ghost" data-text="flipCard">Rotate 90°</button>
-        </div>
-
         <div class="cta-row">
-          <button id="btnLoadDemo" type="button" class="btn-primary" data-text="btnDemo">Try interactive demo</button>
-          <label for="filePhoto" class="btn-action" data-text="btnUpload">Take / choose photo</label>
-          <input id="filePhoto" type="file" accept="image/*" capture="environment" class="sr-only">
+          <label for="filePhoto" class="btn-primary btn-action" data-text="btnUpload">Take / choose photo</label>
+          <input id="filePhoto" type="file" accept="image/*" class="sr-only">
           <button id="btnOpenCam" type="button" class="btn-secondary" data-text="btnCamera">Open camera</button>
+          <button id="btnLoadDemo" type="button" class="btn-ghost" data-text="btnDemo">Try interactive demo</button>
         </div>
 
         <p class="privacy-line" data-text="privacyBadge">100% local · Zero upload</p>
@@ -654,9 +692,12 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
             </div>
 
             <div class="action-pair">
-              <button id="btnResetCorners" type="button" class="btn-ghost" data-text="resetCorners">Reset corners</button>
               <button id="btnUndoMeasure" type="button" class="btn-ghost" data-text="undoLine" disabled>Undo</button>
               <button id="btnClearMeasures" type="button" class="btn-ghost" data-text="clearLines" disabled>Clear lines</button>
+            </div>
+
+            <div class="corner-reset-row">
+              <button id="btnResetCorners" type="button" class="btn-ghost btn-subtle" data-text="resetCorners">Reset corners</button>
             </div>
 
             <p class="coplanar-warn" data-text="coplanarNote">Coplanar surfaces only — tall 3D objects above the card plane shift scale.</p>
@@ -700,33 +741,40 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
               <input id="inName" type="text" maxlength="60" autocomplete="name">
             </label>
             <label class="field">
-              <span data-text="jobTitle">Title</span>
-              <input id="inTitle" type="text" maxlength="60" autocomplete="organization-title">
-            </label>
-            <label class="field">
               <span data-text="phone">Phone</span>
               <input id="inPhone" type="tel" maxlength="40" autocomplete="tel">
             </label>
-            <label class="field field-wide">
+            <label class="field">
               <span data-text="email">Email</span>
               <input id="inEmail" type="email" maxlength="80" autocomplete="email">
             </label>
-            <label class="field">
-              <span data-text="qty">Qty / MOQ</span>
-              <input id="inQty" type="text" maxlength="40" autocomplete="off">
-            </label>
-            <label class="field">
-              <span data-text="dueDate">Follow-up / delivery date</span>
-              <input id="inDueDate" type="date">
-            </label>
-            <label class="field field-wide">
-              <span data-text="notes">Specs &amp; notes</span>
-              <textarea id="inNotes" rows="2" maxlength="240"></textarea>
-            </label>
           </div>
+
+          <details id="moreFields" class="more-fields">
+            <summary data-text="moreFields">More quote &amp; delivery details</summary>
+            <div class="form-grid">
+              <label class="field">
+                <span data-text="jobTitle">Title</span>
+                <input id="inTitle" type="text" maxlength="60" autocomplete="organization-title">
+              </label>
+              <label class="field">
+                <span data-text="qty">Qty / MOQ</span>
+                <input id="inQty" type="text" maxlength="40" autocomplete="off">
+              </label>
+              <label class="field field-wide">
+                <span data-text="dueDate">Follow-up / delivery date</span>
+                <input id="inDueDate" type="date">
+              </label>
+              <label class="field field-wide">
+                <span data-text="notes">Specs &amp; notes</span>
+                <textarea id="inNotes" rows="2" maxlength="240"></textarea>
+              </label>
+            </div>
+          </details>
 
           <div class="export-actions">
             <button id="btnDownloadPng" type="button" class="btn-primary" data-text="dlPng">Spec Card PNG</button>
+            <button id="btnCopySummary" type="button" class="btn-secondary" data-text="copySummary">Copy text summary</button>
             <button id="btnSharePng" type="button" class="btn-secondary" data-text="sharePng">Share</button>
             <button id="btnDownloadVcf" type="button" class="btn-secondary" data-text="dlVcf">vCard (.vcf)</button>
             <button id="btnDownloadIcs" type="button" class="btn-secondary" data-text="dlIcs">Delivery .ics</button>
@@ -750,7 +798,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
       </div>
     </section>
 
-    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <div id="toast" class="toast" role="status" aria-live="polite" popover="manual" hidden></div>
   </main>
 
   <dialog aria-labelledby="guide">
@@ -795,7 +843,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v002';
+const RELEASE = 'v003';
 </script>
 <script>
 'use strict';
@@ -865,14 +913,14 @@ const sharedEn = {
   calWarnSkew: 'High tilt ({pct}%) — Shoot straighter overhead',
   calInvalid: 'Drag corners into a valid convex rectangle',
   hintCorners: 'Drag TL, TR, BR, BL to the exact corners of the card. A 3× magnifier appears above your finger.',
-  hintMeasure: 'Tap point A, then point B on the same flat plane as the card to measure in mm. Drag endpoints to refine.',
+  hintMeasure: 'Press & hold to aim with the 3× loupe, then lift to place point A and point B on the same flat plane. Drag endpoints to refine.',
   hintFlatNote: 'Flat view shows the rectified card plane.',
-  coplanarNote: 'Coplanar surfaces only — tall 3D objects above the card plane shift scale.',
+  coplanarNote: 'Card & sample must sit on the same flat surface — tall 3D edges shift scale.',
   measureEmpty: 'No measurements yet. Tap two points on the sample.',
   delLine: 'Delete',
   labelPlaceholder: 'Note (e.g. Width, Ø)',
   exportTitle: 'Contact & Factory Quote Card',
-  cardPreviewLabel: 'Rectified card for accurate entry (no error-prone OCR):',
+  cardPreviewLabel: 'Straightened card (check details visually):',
   sampleName: 'Sample name',
   company: 'Company',
   contactName: 'Contact name',
@@ -882,16 +930,20 @@ const sharedEn = {
   qty: 'Qty / MOQ',
   dueDate: 'Follow-up / delivery date',
   notes: 'Specs & notes',
+  moreFields: 'More quote & delivery details',
   specPreviewTitle: 'Quotation Spec Card Preview',
   dlPng: 'Spec Card PNG',
+  copySummary: 'Copy text summary',
   sharePng: 'Share',
   dlVcf: 'vCard (.vcf)',
   dlIcs: 'Delivery .ics',
   newSample: 'New sample',
   undoReset: 'Undo reset',
-  toastDemo: 'Demo loaded (card 90×54 mm, bracket 62×38 mm)',
+  toastDemo: 'Demo loaded (does not overwrite your draft)',
   toastSaved: 'Downloaded',
   toastCopied: 'Shared',
+  toastSummaryCopied: 'Quote summary copied',
+  toastCornersReset: 'Corners reset — tap Undo to restore',
   toastCleared: 'Cleared — tap Undo to restore',
   toastRestored: 'Restored',
   toastLowAcc: 'Warning: Card area < 5%. Spec card marked LOW ACCURACY.',
@@ -988,14 +1040,14 @@ const messages = {
     calWarnSkew: '傾斜角度偏大（{pct}%）— 建議垂直俯拍',
     calInvalid: '請將四角拖成有效的凸四邊形',
     hintCorners: '拖曳 TL、TR、BR、BL 對齊名片四角；手指上方會浮出 3× 準星放大鏡，不怕擋住角點。',
-    hintMeasure: '在與名片同一平面的樣品上點兩點即得 mm 尺寸；可拖曳端點微調並填寫備註。',
+    hintMeasure: '按住畫面即出現 3× 放大鏡微調，放手落下 A、B 兩點量測 mm；拖曳端點可微調。',
     hintFlatNote: '目前顯示 Homography 拉平後的平面視角。',
-    coplanarNote: '僅限與名片共面的平面量測；高出桌面的 3D 邊緣會產生視差誤差。',
+    coplanarNote: '名片與樣品須同貼桌面；高出桌面的 3D 邊緣會產生視差誤差。',
     measureEmpty: '尚未新增量測線，請在樣品上點兩點。',
     delLine: '刪除',
     labelPlaceholder: '部位備註（如：外寬、孔距）',
     exportTitle: '聯絡人與工廠估價規格卡',
-    cardPreviewLabel: '已拉平名片縮圖（人工目視核對，免除中文 OCR 誤判）：',
+    cardPreviewLabel: '拉平名片（方便對照輸入，免除中文 OCR 誤判）：',
     sampleName: '樣品名稱',
     company: '公司名稱',
     contactName: '聯絡人',
@@ -1005,17 +1057,21 @@ const messages = {
     qty: '數量／MOQ',
     dueDate: '回覆／交期提醒日',
     notes: '加工備註與材質',
+    moreFields: '更多報價與交期資訊（職稱、數量、交期、備註）',
     specPreviewTitle: '工廠估價規格卡預覽',
     dlPng: '下載規格卡 PNG',
+    copySummary: '複製文字報價摘要',
     sharePng: '分享規格卡',
     dlVcf: '下載 vCard (.vcf)',
     dlIcs: '下載交期 .ics',
     newSample: '開新樣品',
     undoReset: '復原清空',
-    toastDemo: '已載入示範（90×54 mm 名片＋62×38 mm 鋁件）',
+    toastDemo: '已載入示範（不會覆寫你的草稿）',
     toastSaved: '已下載檔案',
     toastCopied: '已開啟系統分享',
-    toastCleared: '已清空 — 可點「復原清空」還原',
+    toastSummaryCopied: '已複製文字報價摘要',
+    toastCornersReset: '已重設四角 — 可點「復原上筆」還原',
+    toastCleared: '已清空 — 可點「復原」還原',
     toastRestored: '已復原',
     toastLowAcc: '提醒：名片面積 < 5%，規格卡已加蓋低精準度警示印記。',
     lowAccStamp: '低精準度警示 · 名片面積 < 5%',
@@ -1084,6 +1140,10 @@ const messages = {
     modeMeasure: '毫米量测',
     toExport: '生成报价卡 →',
     dlPng: '规格卡 PNG',
+    copySummary: '复制文字报价摘要',
+    moreFields: '更多报价与交期信息',
+    toastSummaryCopied: '已复制文字报价摘要',
+    toastCornersReset: '已重设四角 — 可点撤销还原',
     dlVcf: 'vCard (.vcf)',
     dlIcs: '交期 .ics'
   },
@@ -1122,7 +1182,10 @@ const messages = {
     stepMeasure: '2. 測定',
     stepExport: '3. 出力',
     btnDemo: 'デモを試す',
-    btnUpload: '写真を選択／撮影'
+    btnUpload: '写真を選択／撮影',
+    copySummary: 'テキスト要約をコピー',
+    moreFields: '詳細情報（役職・数量・納期・備考）',
+    toastSummaryCopied: '見積要約をコピーしました'
   },
   ko: {
     ...sharedEn,
@@ -1683,6 +1746,48 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     ctx.closePath();
   }
 
+  function wrapTextLines(ctx, text, maxWidth, maxLines = 4) {
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return [];
+    const lines = [];
+    let cur = '';
+    for (const ch of clean) {
+      const next = cur + ch;
+      if (ctx.measureText(next).width > maxWidth && cur) {
+        lines.push(cur.trimEnd());
+        if (lines.length >= maxLines) {
+          lines[maxLines - 1] = lines[maxLines - 1].slice(0, -1) + '…';
+          return lines;
+        }
+        cur = ch === ' ' ? '' : ch;
+      } else {
+        cur = next;
+      }
+    }
+    if (cur.trim()) lines.push(cur.trimEnd());
+    return lines;
+  }
+
+  function buildPlainSummary(contact, measurements, cardSpec, labels = {}) {
+    const title = String(contact.sampleName || '').trim() || labels.specTitle || 'Sample Quote';
+    const lines = [`[${title}]`];
+    if (measurements.length) {
+      lines.push(`Ref: ${cardSpec}`);
+      measurements.forEach((m, i) => {
+        const lbl = m.label ? ` (${m.label})` : '';
+        lines.push(`- L${i + 1}${lbl}: ${m.length.toFixed(1)} mm (Δ${m.dx.toFixed(1)}×${m.dy.toFixed(1)})`);
+      });
+    }
+    const who = [contact.company, contact.name, contact.title].map(s => String(s || '').trim()).filter(Boolean).join(' · ');
+    if (who) lines.push(`${labels.contactHeader || 'Contact'}: ${who}`);
+    if (contact.phone?.trim()) lines.push(`${labels.fPhone || 'Tel'}: ${contact.phone.trim()}`);
+    if (contact.email?.trim()) lines.push(`${labels.fEmail || 'Email'}: ${contact.email.trim()}`);
+    if (contact.qty?.trim()) lines.push(`${labels.fQty || 'MOQ'}: ${contact.qty.trim()}`);
+    if (contact.dueDate?.trim()) lines.push(`${labels.fDue || 'Target'}: ${contact.dueDate.trim()}`);
+    if (contact.notes?.trim()) lines.push(`${labels.fNotes || 'Note'}: ${contact.notes.trim()}`);
+    return lines.join('\n');
+  }
+
   function drawSpecCardCanvas(opts) {
     const {
       annotatedCanvas,
@@ -1707,7 +1812,31 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     const rowH = 38;
     const tableRows = Math.max(1, measurements.length);
     const tableH = 44 + tableRows * rowH;
-    const infoH = 220;
+
+    // Pre-measure wrapped right-column lines so long notes never silently truncate
+    const leftW = Math.round(contentW * 0.56);
+    const rightX = pad + leftW + 24;
+    const rightW = contentW - leftW - 24;
+    const textMaxW = cardCropCanvas ? rightW - 156 : rightW - 32;
+    const probeCanvas = document.createElement('canvas');
+    const probeCtx = probeCanvas.getContext('2d');
+    probeCtx.font = '400 15px system-ui, -apple-system, sans-serif';
+    const fields = [
+      [labels.fName, [contact.name, contact.title].filter(Boolean).join(' · '), 2],
+      [labels.fPhone, contact.phone, 1],
+      [labels.fEmail, contact.email, 2],
+      [labels.fQty, contact.qty, 1],
+      [labels.fDue, contact.dueDate, 1],
+      [labels.fNotes, contact.notes, 5]
+    ].filter(([, v]) => String(v || '').trim());
+    const wrappedFieldLines = [];
+    for (const [k, v, maxL] of fields) {
+      const fullLine = `${k}: ${String(v).replace(/\s+/g, ' ')}`;
+      wrappedFieldLines.push(...wrapTextLines(probeCtx, fullLine, textMaxW, maxL));
+    }
+    const lineH = 22;
+    const infoH = Math.max(220, 62 + wrappedFieldLines.length * lineH + 16);
+
     const headerH = 112;
     const footerH = 64;
     const H = headerH + drawH + 28 + Math.max(tableH, infoH) + 28 + footerH;
@@ -1793,9 +1922,6 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 
     // Two-column bottom section: Left measurements table, Right contact + mini card
     const botY = imgBoxY + drawH + 24;
-    const leftW = Math.round(contentW * 0.56);
-    const rightX = pad + leftW + 24;
-    const rightW = contentW - leftW - 24;
 
     // Measurements Table
     ctx.fillStyle = '#2f5d50';
@@ -1848,27 +1974,17 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     ctx.stroke();
 
     let cy = botY + 20;
-    const textMaxW = cardCropCanvas ? rightW - 156 : rightW - 32;
     ctx.textBaseline = 'top';
     ctx.fillStyle = '#2c382f';
     ctx.font = '700 19px system-ui, -apple-system, sans-serif';
-    ctx.fillText((contact.company || labels.contactHeader).slice(0, 24), rightX + 16, cy, textMaxW);
+    ctx.fillText((contact.company || labels.contactHeader).slice(0, 28), rightX + 16, cy, textMaxW);
     cy += 28;
-    const fields = [
-      [labels.fName, [contact.name, contact.title].filter(Boolean).join(' · ')],
-      [labels.fPhone, contact.phone],
-      [labels.fEmail, contact.email],
-      [labels.fQty, contact.qty],
-      [labels.fDue, contact.dueDate],
-      [labels.fNotes, contact.notes]
-    ].filter(([, v]) => String(v || '').trim());
     ctx.font = '400 15px system-ui, -apple-system, sans-serif';
-    for (const [k, v] of fields) {
-      if (cy > botY + cardBoxH - 22) break;
-      ctx.fillStyle = '#626c63';
-      const line = `${k}: ${String(v).replace(/\s+/g, ' ')}`;
-      ctx.fillText(line.slice(0, 38), rightX + 16, cy, textMaxW);
-      cy += 24;
+    ctx.fillStyle = '#626c63';
+    for (const line of wrappedFieldLines) {
+      if (cy > botY + cardBoxH - 18) break;
+      ctx.fillText(line, rightX + 16, cy, textMaxW);
+      cy += lineH;
     }
 
     if (cardCropCanvas) {
@@ -1906,6 +2022,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     safeSlug,
     buildVCard,
     buildICS,
+    buildPlainSummary,
     drawSpecCardCanvas
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -2235,9 +2352,11 @@ const state = {
   corners: [], // 4 points in source image pixel coords [TL, TR, BR, BL]
   cal: null,
   flatCache: null, // { canvas, bounds, key }
+  cardCropCache: null, // { canvas, key }
   measurements: [], // [{ id, label, p1:{x,y}, p2:{x,y} }] in source image pixel coords
   pendingPt: null, // first tap point in source image pixel coords
-  drag: null, // { type:'corner'|'end', index, end, px, py }
+  drag: null, // { type:'corner'|'end'|'place', index?, end?, vx, vy, sp? }
+  isDemo: false,
   contact: {
     sampleName: '',
     company: '',
@@ -2348,14 +2467,22 @@ language.onchange = () => {
 };
 window.addEventListener('languagechange', () => { if (!choice) translate(); });
 
-// --- Toast ---
+// --- Toast (Top Layer popover) ---
 let toastTimer = null;
 function showToast(text) {
   const node = el('toast');
   node.textContent = text;
   node.hidden = false;
+  try {
+    if (typeof node.showPopover === 'function' && !node.matches(':popover-open')) node.showPopover();
+  } catch {}
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { node.hidden = true; }, 1900);
+  toastTimer = setTimeout(() => {
+    try {
+      if (typeof node.hidePopover === 'function' && node.matches(':popover-open')) node.hidePopover();
+    } catch {}
+    node.hidden = true;
+  }, 2100);
 }
 
 // --- Draft persistence (contact + card standard only; images stay in RAM for privacy/quota) ---
@@ -2427,9 +2554,17 @@ el('btnRetake').onclick = () => setStage('capture');
 // --- Help dialog & keyboard shortcuts ---
 el('help').onclick = () => dialog.showModal();
 document.addEventListener('keydown', event => {
-  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.defaultPrevented) return;
   const tag = document.activeElement?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'z') {
+    if (state.stage === 'measure' && !el('btnUndoMeasure').disabled) {
+      event.preventDefault();
+      el('btnUndoMeasure').click();
+    }
+    return;
+  }
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.key === '?' && !dialog.open) {
     event.preventDefault();
     dialog.showModal();
@@ -2440,10 +2575,10 @@ document.addEventListener('keydown', event => {
 function applyPresetChange(val) {
   if (!Object.hasOwn(CARD_PRESETS, val)) return;
   state.preset = val;
-  el('cardPresetCapture').value = val;
   el('cardPresetMeasure').value = val;
   state.flatCache = null;
-  saveDraft();
+  state.cardCropCache = null;
+  if (!state.isDemo) saveDraft();
   if (state.imgCanvas) {
     recomputeCalibration();
     renderCanvas();
@@ -2453,7 +2588,8 @@ function applyPresetChange(val) {
 function flipCard() {
   state.flipped = !state.flipped;
   state.flatCache = null;
-  saveDraft();
+  state.cardCropCache = null;
+  if (!state.isDemo) saveDraft();
   if (state.imgCanvas) {
     recomputeCalibration();
     renderCanvas();
@@ -2461,9 +2597,7 @@ function flipCard() {
   }
   showToast(getCardLabel());
 }
-el('cardPresetCapture').onchange = e => applyPresetChange(e.target.value);
 el('cardPresetMeasure').onchange = e => applyPresetChange(e.target.value);
-el('btnFlipCardCapture').onclick = flipCard;
 el('btnFlipCard').onclick = flipCard;
 
 // --- Camera / Upload / Demo ---
@@ -2526,7 +2660,19 @@ function defaultCorners(w, h) {
   ];
 }
 
-function loadImageCanvas(canvas, corners, measurements, contactOverride) {
+function loadImageCanvas(canvas, corners, measurements, contactOverride, options = {}) {
+  const wasDemo = state.isDemo;
+  state.isDemo = Boolean(options.isDemo);
+  if (wasDemo && !state.isDemo) {
+    // Restore user's persisted draft when leaving demo mode for a real photo
+    state.contact = {
+      sampleName: '', company: '', name: '', title: '', phone: '', email: '', qty: '',
+      dueDate: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
+      notes: ''
+    };
+    loadDraft();
+    el('cardPresetMeasure').value = state.preset;
+  }
   state.imgCanvas = canvas;
   state.imgW = canvas.width;
   state.imgH = canvas.height;
@@ -2534,11 +2680,12 @@ function loadImageCanvas(canvas, corners, measurements, contactOverride) {
   state.measurements = measurements.map(m => ({ id: m.id, label: m.label || '', p1: { ...m.p1 }, p2: { ...m.p2 } }));
   state.pendingPt = null;
   state.flatCache = null;
+  state.cardCropCache = null;
   state.viewFlat = false;
   state.hasWork = true;
   if (contactOverride) {
     state.contact = { ...state.contact, ...contactOverride };
-    saveDraft();
+    if (!state.isDemo) saveDraft();
   }
   state.mode = measurements.length ? 'measure' : 'corners';
   syncModeUI();
@@ -2571,10 +2718,9 @@ el('filePhoto').onchange = e => {
 el('btnLoadDemo').onclick = () => {
   state.preset = '90x54';
   state.flipped = false;
-  el('cardPresetCapture').value = '90x54';
   el('cardPresetMeasure').value = '90x54';
   const scene = BoothDemo.createDemoScene();
-  loadImageCanvas(scene.canvas, scene.corners, scene.measurements, scene.contact);
+  loadImageCanvas(scene.canvas, scene.corners, scene.measurements, scene.contact, { isDemo: true });
   showToast(t('toastDemo'));
 };
 
@@ -2584,6 +2730,7 @@ function recomputeCalibration() {
   const { w, h } = getCardDims();
   state.cal = BoothHomography.calibrate(state.corners, state.imgW, state.imgH, w, h);
   state.flatCache = null;
+  state.cardCropCache = null;
   updateCalUI();
   renderMeasureList();
 }
@@ -2617,7 +2764,11 @@ function updateCalUI() {
 function syncModeUI() {
   el('modeCorners').classList.toggle('active', state.mode === 'corners');
   el('modeMeasure').classList.toggle('active', state.mode === 'measure');
-  el('btnUndoMeasure').disabled = state.measurements.length === 0 && !state.pendingPt && !state.undoSnapshot?.measurements;
+  el('btnUndoMeasure').disabled =
+    state.measurements.length === 0 &&
+    !state.pendingPt &&
+    !state.undoSnapshot?.measurements &&
+    !state.undoSnapshot?.corners;
   el('btnClearMeasures').disabled = state.measurements.length === 0 && !state.pendingPt;
   updateCalUI();
 }
@@ -2655,6 +2806,10 @@ el('specViewToggle').onclick = toggleFlatView;
 
 el('btnResetCorners').onclick = () => {
   if (!state.imgCanvas) return;
+  state.undoSnapshot = {
+    ...(state.undoSnapshot || {}),
+    corners: state.corners.map(p => ({ x: p.x, y: p.y }))
+  };
   state.corners = defaultCorners(state.imgW, state.imgH);
   state.viewFlat = false;
   state.mode = 'corners';
@@ -2662,14 +2817,32 @@ el('btnResetCorners').onclick = () => {
   updateViewToggleLabels();
   recomputeCalibration();
   renderCanvas();
+  showToast(t('toastCornersReset'));
 };
 el('btnUndoMeasure').onclick = () => {
-  if (state.pendingPt) state.pendingPt = null;
-  else if (state.measurements.length) state.measurements.pop();
-  else if (state.undoSnapshot?.measurements) {
+  if (state.pendingPt) {
+    state.pendingPt = null;
+  } else if (state.undoSnapshot?.corners && state.mode === 'corners') {
+    state.corners = state.undoSnapshot.corners;
+    delete state.undoSnapshot.corners;
+    if (!state.undoSnapshot.measurements && !state.undoSnapshot.contact) state.undoSnapshot = null;
+    recomputeCalibration();
+    showToast(t('toastRestored'));
+  } else if (state.measurements.length) {
+    state.measurements.pop();
+  } else if (state.undoSnapshot?.measurements) {
     state.measurements = state.undoSnapshot.measurements;
-    state.undoSnapshot = null;
-    el('btnUndoReset').hidden = true;
+    delete state.undoSnapshot.measurements;
+    if (!state.undoSnapshot.corners && !state.undoSnapshot.contact) {
+      state.undoSnapshot = null;
+      el('btnUndoReset').hidden = true;
+    }
+    showToast(t('toastRestored'));
+  } else if (state.undoSnapshot?.corners) {
+    state.corners = state.undoSnapshot.corners;
+    delete state.undoSnapshot.corners;
+    if (!state.undoSnapshot.measurements && !state.undoSnapshot.contact) state.undoSnapshot = null;
+    recomputeCalibration();
     showToast(t('toastRestored'));
   }
   syncModeUI();
@@ -2714,6 +2887,8 @@ function ensureFlatCache() {
 
 function buildCardCropCanvas() {
   if (!state.cal?.ok || !state.imgCanvas) return null;
+  const key = state.corners.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('|') + '|' + getCardLabel();
+  if (state.cardCropCache?.key === key) return state.cardCropCache.canvas;
   const { w, h } = getCardDims();
   const pxPerMm = 5;
   const outW = Math.round(w * pxPerMm);
@@ -2724,6 +2899,7 @@ function buildCardCropCanvas() {
   c.width = outW;
   c.height = outH;
   c.getContext('2d').putImageData(new ImageData(outPixels, outW, outH), 0, 0);
+  state.cardCropCache = { key, canvas: c };
   return c;
 }
 
@@ -2857,7 +3033,7 @@ function drawAnnotations(ctx, backingW, backingH, interactive) {
     ctx.restore();
   });
 
-  // Pending first tap point
+  // Pending first tap point & live touch-down placement preview
   if (interactive && state.pendingPt) {
     const p = srcToView(state.pendingPt);
     ctx.save();
@@ -2867,6 +3043,46 @@ function drawAnnotations(ctx, backingW, backingH, interactive) {
     ctx.fill();
     ctx.strokeStyle = '#b44c1e';
     ctx.lineWidth = 2.5 * unit;
+    ctx.stroke();
+    ctx.restore();
+  }
+  if (interactive && state.drag?.type === 'place' && state.drag.sp) {
+    const cur = { x: state.drag.vx, y: state.drag.vy };
+    ctx.save();
+    if (state.pendingPt) {
+      const a = srcToView(state.pendingPt);
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = 4.6 * unit;
+      ctx.setLineDash([6 * unit, 4 * unit]);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(cur.x, cur.y); ctx.stroke();
+      ctx.strokeStyle = '#c88a2e';
+      ctx.lineWidth = 2.4 * unit;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(cur.x, cur.y); ctx.stroke();
+      ctx.setLineDash([]);
+      const liveRes = BoothHomography.measureMm(state.cal, state.pendingPt, state.drag.sp);
+      if (liveRes && liveRes.length > 0.1) {
+        const txt = `${liveRes.length.toFixed(1)} mm`;
+        ctx.font = `700 ${Math.round(13 * unit)}px system-ui, sans-serif`;
+        const tw = ctx.measureText(txt).width + 14 * unit;
+        const th = 22 * unit;
+        const mx = (a.x + cur.x) / 2;
+        const my = (a.y + cur.y) / 2 - 18 * unit;
+        ctx.fillStyle = 'rgba(47, 93, 80, 0.94)';
+        ctx.beginPath();
+        ctx.roundRect(mx - tw / 2, my - th / 2, tw, th, 6 * unit);
+        ctx.fill();
+        ctx.fillStyle = '#fffef9';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(txt, mx, my);
+      }
+    }
+    ctx.beginPath();
+    ctx.arc(cur.x, cur.y, 8 * unit, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(200,138,46,0.45)';
+    ctx.fill();
+    ctx.strokeStyle = '#b44c1e';
+    ctx.lineWidth = 2.4 * unit;
     ctx.stroke();
     ctx.restore();
   }
@@ -2970,27 +3186,10 @@ mainCanvas.addEventListener('pointerdown', ev => {
         }
       }
     }
-    // Otherwise place point A or complete segment B.
-    const sp = viewToSrc(vp);
-    const clamped = clampSrc(sp);
-    if (!state.pendingPt) {
-      state.pendingPt = clamped;
-      syncModeUI();
-      renderCanvas();
-    } else {
-      if (Math.hypot(clamped.x - state.pendingPt.x, clamped.y - state.pendingPt.y) > 4) {
-        state.measurements.push({
-          id: 'm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-          label: '',
-          p1: state.pendingPt,
-          p2: clamped
-        });
-      }
-      state.pendingPt = null;
-      syncModeUI();
-      renderMeasureList();
-      renderCanvas();
-    }
+    // Touch-down preview with live 3× loupe; commit point on pointerup.
+    const clamped = clampSrc(viewToSrc(vp));
+    state.drag = { type: 'place', vx: vp.x, vy: vp.y, sp: clamped };
+    renderCanvas();
   }
 });
 
@@ -3012,20 +3211,41 @@ mainCanvas.addEventListener('pointermove', ev => {
   } else if (state.drag.type === 'end') {
     state.measurements[state.drag.index][state.drag.end] = clampSrc(viewToSrc(vp));
     renderMeasureList();
+  } else if (state.drag.type === 'place') {
+    state.drag.sp = clampSrc(viewToSrc({ x: state.drag.vx, y: state.drag.vy }));
   }
   renderCanvas();
 });
 
-function endDrag(ev) {
+function endDrag(ev, commit) {
   if (!state.drag) return;
+  const drag = state.drag;
   if (ev.pointerId !== undefined && mainCanvas.hasPointerCapture?.(ev.pointerId)) {
     mainCanvas.releasePointerCapture(ev.pointerId);
   }
   state.drag = null;
+  if (commit && drag.type === 'place' && drag.sp) {
+    const clamped = drag.sp;
+    if (!state.pendingPt) {
+      state.pendingPt = clamped;
+    } else {
+      if (Math.hypot(clamped.x - state.pendingPt.x, clamped.y - state.pendingPt.y) > 4) {
+        state.measurements.push({
+          id: 'm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          label: '',
+          p1: state.pendingPt,
+          p2: clamped
+        });
+      }
+      state.pendingPt = null;
+      renderMeasureList();
+    }
+    syncModeUI();
+  }
   renderCanvas();
 }
-mainCanvas.addEventListener('pointerup', endDrag);
-mainCanvas.addEventListener('pointercancel', endDrag);
+mainCanvas.addEventListener('pointerup', ev => endDrag(ev, true));
+mainCanvas.addEventListener('pointercancel', ev => endDrag(ev, false));
 
 // --- Measurements list UI ---
 function computedMeasurements() {
@@ -3080,10 +3300,15 @@ function renderMeasureList() {
     del.textContent = '×';
     del.setAttribute('aria-label', `${t('delLine')} L${i + 1}`);
     del.onclick = () => {
+      state.undoSnapshot = {
+        ...(state.undoSnapshot || {}),
+        measurements: state.measurements.map(item => ({ ...item, p1: { ...item.p1 }, p2: { ...item.p2 } }))
+      };
       state.measurements.splice(i, 1);
       syncModeUI();
       renderMeasureList();
       renderCanvas();
+      showToast(t('toastCleared'));
     };
     row.append(tag, meta, del);
     list.append(row);
@@ -3103,14 +3328,22 @@ const fieldMap = [
   ['inNotes', 'notes']
 ];
 
+let exportPreviewTimer = null;
+function scheduleExportPreview() {
+  clearTimeout(exportPreviewTimer);
+  exportPreviewTimer = setTimeout(() => {
+    if (state.stage === 'export' && state.imgCanvas) renderExportPreview();
+  }, 120);
+}
+
 function syncFormFromState() {
   for (const [id, key] of fieldMap) el(id).value = state.contact[key] || '';
 }
 for (const [id, key] of fieldMap) {
   el(id).addEventListener('input', () => {
     state.contact[key] = el(id).value;
-    saveDraft();
-    if (state.stage === 'export' && state.imgCanvas) renderExportPreview();
+    if (!state.isDemo) saveDraft();
+    if (state.stage === 'export' && state.imgCanvas) scheduleExportPreview();
   });
 }
 
@@ -3189,6 +3422,48 @@ el('btnDownloadPng').onclick = () => {
     if (blob) triggerDownload(blob, `booth-caliper-${slug}.png`);
   }, 'image/png');
 };
+
+el('btnCopySummary').onclick = async () => {
+  const labels = {
+    specTitle: t('specTitle'),
+    contactHeader: t('contactHeader'),
+    fPhone: t('fPhone'),
+    fEmail: t('fEmail'),
+    fQty: t('fQty'),
+    fDue: t('fDue'),
+    fNotes: t('fNotes')
+  };
+  const summary = BoothExport.buildPlainSummary(state.contact, computedMeasurements(), getCardLabel(), labels);
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(summary);
+      showToast(t('toastSummaryCopied'));
+      return;
+    }
+  } catch {}
+  const ta = document.createElement('textarea');
+  ta.value = summary;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.append(ta);
+  ta.select();
+  try { document.execCommand('copy'); } catch {}
+  ta.remove();
+  showToast(t('toastSummaryCopied'));
+};
+
+function updateShareButton() {
+  let supported = false;
+  try {
+    if (typeof navigator.canShare === 'function' && typeof File === 'function') {
+      supported = navigator.canShare({ files: [new File([''], 's.png', { type: 'image/png' })] });
+    }
+  } catch {
+    supported = false;
+  }
+  el('btnSharePng').hidden = !supported;
+}
 
 el('btnSharePng').onclick = () => {
   if (!state.imgCanvas) return;
@@ -3271,8 +3546,8 @@ el('btnUndoReset').onclick = () => {
 
 // Boot
 loadDraft();
-el('cardPresetCapture').value = state.preset;
 el('cardPresetMeasure').value = state.preset;
+updateShareButton();
 translate();
 syncFormFromState();
 </script>
